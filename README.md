@@ -84,6 +84,43 @@ email    : superadmin@admin.com
 password : superadmin
 ```
 
+## Menjalankan dengan Docker
+
+Alternatif termudah untuk menjalankan proyek ini adalah dengan Docker (Nginx + PHP-FPM + MySQL).
+
+### Persyaratan
+
+- [Docker](https://docs.docker.com/get-docker/) dan Docker Compose.
+
+### Langkah
+
+1. Build dan jalankan seluruh service:
+
+```shell
+docker compose up -d --build
+```
+
+2. Container `app` akan otomatis menunggu database, menjalankan migrasi (`php spark migrate --all`) dan membuat akun `superadmin`.
+3. Buka [http://localhost:8080](http://localhost:8080) dan login dengan kredensial `superadmin`:
+
+```txt
+username : superadmin
+email    : superadmin@admin.com
+password : superadmin
+```
+
+### Perintah berguna
+
+```shell
+docker compose logs -f app          # lihat log aplikasi
+docker compose exec app php spark migrate --all
+docker compose exec app php spark db:seed Seeder   # isi data dummy
+docker compose down                 # hentikan service
+docker compose down -v              # hentikan & hapus data (database, upload, cache)
+```
+
+Konfigurasi koneksi database dan `app.baseURL` diatur lewat variabel environment pada `docker-compose.yml` dan ditulis otomatis ke `.env` di dalam container saat start.
+
 ## Contributing
 
 Kami menerima kontribusi dari komunitas terbuka untuk meningkatkan aplikasi ini. Jika Anda menemukan masalah, bug, atau memiliki saran untuk peningkatan, silakan buat issue baru dalam repositori ini atau ajukan pull request.
