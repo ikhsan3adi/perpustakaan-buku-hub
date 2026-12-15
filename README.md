@@ -1,4 +1,4 @@
-# BukuHub - Sistem Perpustakaan QR Code
+# BukuHub - Sistem Perpustakaan
 
 [![Continuous Integration](https://github.com/ikhsan3adi/sistem-perpustakaan-qr-code/actions/workflows/ci.yml/badge.svg)](https://github.com/ikhsan3adi/sistem-perpustakaan-qr-code/actions/workflows/ci.yml)
 
