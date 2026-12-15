@@ -31,7 +31,7 @@
 ### Persyaratan
 
 - [Composer](https://getcomposer.org/).
-- PHP 8.1+ dan MySQL atau [XAMPP](https://www.apachefriends.org/download.html) versi 8.1+ dengan mengaktifkan extension `-intl` dan `-gd`.
+- PHP 8.2+ dan MySQL dengan mengaktifkan extension `-intl` dan `-gd`.
 - (Opsional) Kamera/webcam untuk menjalankan qr scanner. Bisa juga menggunakan kamera HP dengan bantuan software DroidCam.
 
 ### Instalasi
@@ -83,6 +83,43 @@ username : superadmin
 email    : superadmin@admin.com
 password : superadmin
 ```
+
+## Menjalankan dengan Docker
+
+Alternatif termudah untuk menjalankan proyek ini adalah dengan Docker (Nginx + PHP-FPM + MySQL).
+
+### Persyaratan
+
+- [Docker](https://docs.docker.com/get-docker/) dan Docker Compose.
+
+### Langkah
+
+1. Build dan jalankan seluruh service:
+
+```shell
+docker compose up -d --build
+```
+
+2. Container `app` akan otomatis menunggu database, menjalankan migrasi (`php spark migrate --all`) dan membuat akun `superadmin`.
+3. Buka [http://localhost:8080](http://localhost:8080) dan login dengan kredensial `superadmin`:
+
+```txt
+username : superadmin
+email    : superadmin@admin.com
+password : superadmin
+```
+
+### Perintah berguna
+
+```shell
+docker compose logs -f app          # lihat log aplikasi
+docker compose exec app php spark migrate --all
+docker compose exec app php spark db:seed Seeder   # isi data dummy
+docker compose down                 # hentikan service
+docker compose down -v              # hentikan & hapus data (database, upload, cache)
+```
+
+Konfigurasi koneksi database dan `app.baseURL` diatur lewat variabel environment pada `docker-compose.yml` dan ditulis otomatis ke `.env` di dalam container saat start.
 
 ## Contributing
 

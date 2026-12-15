@@ -17,6 +17,12 @@ class SuperAdminSeeder extends Seeder
 
     public function run()
     {
+        $existing = $this->userModel->findByCredentials(['email' => 'superadmin@admin.com']);
+
+        if ($existing !== null) {
+            return;
+        }
+
         $superAdminUser = new User([
             'username' => 'superadmin',
             'email'    => 'superadmin@admin.com',

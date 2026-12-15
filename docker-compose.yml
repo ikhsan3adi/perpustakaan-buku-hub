@@ -1,0 +1,66 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bookhub_app
+    restart: unless-stopped
+    environment:
+      CI_ENVIRONMENT: development
+      APP_BASE_URL: http://localhost:8080/
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: db_book_library
+      DB_USER: bookhub
+      DB_PASSWORD: bookhub_secret
+    volumes:
+      - writable_data:/var/www/html/writable
+      - upload_data:/var/www/html/public/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - bookhub
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    container_name: bookhub_web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - upload_data:/var/www/html/public/uploads:ro
+    depends_on:
+      - app
+    networks:
+      - bookhub
+
+  db:
+    image: mysql:8.0
+    container_name: bookhub_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: db_book_library
+      MYSQL_USER: bookhub
+      MYSQL_PASSWORD: bookhub_secret
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - bookhub
+
+volumes:
+  db_data:
+  writable_data:
+  upload_data:
+
+networks:
+  bookhub:
