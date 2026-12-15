@@ -49,4 +49,14 @@ class Migrations extends BaseConfig
      * - Y_m_d_His_
      */
     public string $timestampFormat = 'Y-m-d-His_';
+
+    /**
+     * --------------------------------------------------------------------------
+     * Migration Lock
+     * --------------------------------------------------------------------------
+     *
+     * If true, the migration runner will acquire a lock before running
+     * migrations, preventing concurrent migration runs.
+     */
+    public bool $lock = false;
 }

@@ -31,7 +31,7 @@
 ### Persyaratan
 
 - [Composer](https://getcomposer.org/).
-- PHP 8.1+ dan MySQL atau [XAMPP](https://www.apachefriends.org/download.html) versi 8.1+ dengan mengaktifkan extension `-intl` dan `-gd`.
+- PHP 8.2+ dan MySQL dengan mengaktifkan extension `-intl` dan `-gd`.
 - (Opsional) Kamera/webcam untuk menjalankan qr scanner. Bisa juga menggunakan kamera HP dengan bantuan software DroidCam.
 
 ### Instalasi
