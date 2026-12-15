@@ -52,7 +52,17 @@ echo "[entrypoint] Seeding initial data (idempotent)"
 php spark db:seed SuperAdminSeeder
 
 echo "[entrypoint] Fixing permissions"
+mkdir -p writable/cache writable/logs writable/session writable/debugbar writable/uploads \
+    public/uploads/book_cover \
+    public/uploads/qr_codes/members \
+    public/uploads/qr_codes/loans
+
+if [ -d /opt/bookhub-defaults/book_cover ]; then
+    cp -an /opt/bookhub-defaults/book_cover/. public/uploads/book_cover/ 2>/dev/null || true
+fi
+
 chown -R www-data:www-data writable public/uploads || true
+chmod -R a+rX public/uploads || true
 
 echo "[entrypoint] Starting: $*"
 exec "$@"

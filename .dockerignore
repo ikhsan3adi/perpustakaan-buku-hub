@@ -17,8 +17,8 @@ writable/debugbar/*
 writable/uploads/*
 !writable/.htaccess
 
-public/uploads/*
-!public/uploads/.gitkeep
+public/uploads/qr_codes/members/*
+public/uploads/qr_codes/loans/*
 
 phpunit.xml
 phpunit.xml.dist

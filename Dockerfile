@@ -31,6 +31,8 @@ COPY . .
 
 RUN composer install --no-interaction --prefer-dist --no-progress --optimize-autoloader \
     && mkdir -p writable/cache writable/logs writable/session writable/debugbar writable/uploads public/uploads/book_cover public/uploads/qr_codes/members public/uploads/qr_codes/loans \
+    && mkdir -p /opt/bookhub-defaults \
+    && cp -a public/uploads/book_cover/. /opt/bookhub-defaults/book_cover/ \
     && chmod -R a+rX /var/www/html \
     && chown -R www-data:www-data writable public/uploads
 
