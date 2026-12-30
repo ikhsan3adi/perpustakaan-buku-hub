@@ -29,15 +29,13 @@ class Home extends BaseController
                 ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
                 ->join('categories', 'books.category_id = categories.id', 'LEFT')
                 ->join('racks', 'books.rack_id = racks.id', 'LEFT')
+                ->groupStart()
                 ->like('title', $keyword, insensitiveSearch: true)
                 ->orLike('slug', $keyword, insensitiveSearch: true)
                 ->orLike('author', $keyword, insensitiveSearch: true)
                 ->orLike('publisher', $keyword, insensitiveSearch: true)
+                ->groupEnd()
                 ->paginate($itemPerPage, 'books');
-
-            $books = array_filter($books, function ($book) {
-                return $book['deleted_at'] == null;
-            });
         } else {
             $books = $this->bookModel
                 ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')

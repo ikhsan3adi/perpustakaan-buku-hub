@@ -47,4 +47,30 @@ class LoanModel extends Model
     protected $afterFind      = [];
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
+
+    /**
+     * Jumlah hari kalender lewat jatuh tempo. Pengembalian kapan pun pada
+     * hari jatuh tempo tidak terlambat (0).
+     */
+    public static function daysLate(string $dueDate, string $returnDate = 'now'): int
+    {
+        $due      = new \DateTimeImmutable((new \DateTimeImmutable($dueDate))->format('Y-m-d'));
+        $returned = new \DateTimeImmutable((new \DateTimeImmutable($returnDate))->format('Y-m-d'));
+
+        return max(0, (int) $due->diff($returned)->format('%r%a'));
+    }
+
+    /**
+     * Jumlah eksemplar buku yang sedang dipinjam.
+     */
+    public function borrowedQuantity(int|string $bookId): int
+    {
+        $row = $this->builder()
+            ->selectSum('quantity')
+            ->where('book_id', $bookId)
+            ->where('return_date', null)
+            ->get()->getRowArray();
+
+        return (int) ($row['quantity'] ?? 0);
+    }
 }

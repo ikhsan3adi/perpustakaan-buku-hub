@@ -9,7 +9,6 @@ use App\Models\FineModel;
 use App\Models\LoanModel;
 use App\Models\MemberModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
-use CodeIgniter\I18n\Time;
 use CodeIgniter\RESTful\ResourceController;
 
 class MembersController extends ResourceController
@@ -43,14 +42,12 @@ class MembersController extends ResourceController
         if ($this->request->getGet('search')) {
             $keyword = $this->request->getGet('search');
             $members = $this->memberModel
+                ->groupStart()
                 ->like('first_name', $keyword, insensitiveSearch: true)
                 ->orLike('last_name', $keyword, insensitiveSearch: true)
                 ->orLike('email', $keyword, insensitiveSearch: true)
+                ->groupEnd()
                 ->paginate($itemPerPage, 'members');
-
-            $members = array_filter($members, function ($member) {
-                return $member['deleted_at'] == null;
-            });
         } else {
             $members = $this->memberModel->paginate($itemPerPage, 'members');
         }
@@ -58,7 +55,7 @@ class MembersController extends ResourceController
         $data = [
             'members'           => $members,
             'pager'             => $this->memberModel->pager,
-            'currentPage'       => $this->request->getVar('page_categories') ?? 1,
+            'currentPage'       => $this->request->getVar('page_members') ?? 1,
             'itemPerPage'       => $itemPerPage,
             'search'            => $this->request->getGet('search')
         ];
@@ -84,9 +81,14 @@ class MembersController extends ResourceController
             'return_date' => null
         ])->findAll();
 
+        $returnCount = $this->loanModel
+            ->where('member_id', $member['id'])
+            ->where('return_date IS NOT NULL')
+            ->countAllResults();
+
         $fines = $this->loanModel
             ->select('loans.id, fines.amount_paid, fines.fine_amount, fines.paid_at')
-            ->join('fines', 'loans.id=fines.loan_id', 'LEFT')
+            ->join('fines', 'loans.id = fines.loan_id AND fines.deleted_at IS NULL', 'LEFT', false)
             ->where('member_id', $member['id'])->findAll();
 
         $totakBooksLent = empty($loans) ? 0 : array_reduce(
@@ -98,12 +100,8 @@ class MembersController extends ResourceController
             }
         );
 
-        $return = array_filter($loans, function ($loan) {
-            return $loan['return_date'] != null;
-        });
-
         $lateLoans = array_filter($loans, function ($loan) {
-            return $loan['return_date'] == null && Time::now()->isAfter(Time::parse($loan['due_date']));
+            return LoanModel::daysLate($loan['due_date']) > 0;
         });
 
         $totalFines = array_reduce(
@@ -145,7 +143,7 @@ class MembersController extends ResourceController
             'member'            => $member,
             'totalBooksLent'    => $totakBooksLent,
             'loanCount'         => count($loans),
-            'returnCount'       => count($return),
+            'returnCount'       => $returnCount,
             'lateCount'         => count($lateLoans),
             'unpaidFines'       => $unpaidFines,
             'paidFines'         => $paidFines,
@@ -285,38 +283,26 @@ class MembersController extends ResourceController
             return view('members/edit', $data);
         }
 
+        // UID tidak pernah berubah agar kartu QR yang sudah dicetak tetap berlaku.
+        // Gambar QR hanya dibuat ulang bila nama pada labelnya berubah.
         $firstName = $this->request->getVar('first_name');
-        $email = $this->request->getVar('email');
-        $phone = $this->request->getVar('phone');
-        $gender = $this->request->getVar('gender');
+        $lastName = $this->request->getVar('last_name');
+        $isNameChanged = $firstName != $member['first_name'] || $lastName != $member['last_name'];
+        $qrCode = $member['qr_code'];
 
-        $isChanged = ($firstName != $member['first_name']
-            || $email != $member['email']
-            || $phone != $member['phone']);
-
-        $uid = $isChanged
-            ? sha1($firstName . $email . $phone . rand(0, 1000) . md5($gender))
-            : $member['uid'];
-
-        if ($isChanged) {
+        if ($isNameChanged) {
             $qrGenerator = new QRGenerator();
-            $qrCodeLabel = $this->request->getVar('first_name')
-                . ($this->request->getVar('last_name')
-                    ? ' ' . $this->request->getVar('last_name') : '');
+            $qrCodeLabel = $firstName . ($lastName ? ' ' . $lastName : '');
             $qrCode = $qrGenerator->generateQRCode(
-                $uid,
+                $member['uid'],
                 labelText: $qrCodeLabel,
                 dir: MEMBERS_QR_CODE_PATH,
                 filename: $qrCodeLabel
             );
-            deleteMembersQRCode($member['qr_code']);
-        } else {
-            $qrCode = $member['qr_code'];
         }
 
         if (!$this->memberModel->save([
             'id'            => $member['id'],
-            'uid'           => $uid,
             'first_name'    => $this->request->getVar('first_name'),
             'last_name'     => $this->request->getVar('last_name'),
             'email'         => $this->request->getVar('email'),
@@ -327,12 +313,17 @@ class MembersController extends ResourceController
             'qr_code'       => $qrCode
         ])) {
             $data = [
+                'member'     => $member,
                 'validation' => \Config\Services::validation(),
                 'oldInput'   => $this->request->getVar(),
             ];
 
             session()->setFlashdata(['msg' => 'Insert failed']);
             return view('members/edit', $data);
+        }
+
+        if ($isNameChanged) {
+            deleteMembersQRCode($member['qr_code']);
         }
 
         session()->setFlashdata(['msg' => 'Update member successful']);
@@ -350,6 +341,16 @@ class MembersController extends ResourceController
 
         if (empty($member)) {
             throw new PageNotFoundException('Member not found');
+        }
+
+        $activeLoans = $this->loanModel
+            ->where('member_id', $member['id'])
+            ->where('return_date', null)
+            ->countAllResults();
+
+        if ($activeLoans > 0) {
+            session()->setFlashdata(['msg' => 'Member cannot be deleted while they still have active loans', 'error' => true]);
+            return redirect()->back();
         }
 
         if (!$this->memberModel->delete($member['id'])) {

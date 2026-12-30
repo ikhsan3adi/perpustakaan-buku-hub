@@ -78,7 +78,7 @@ if (session()->getFlashdata('msg')) : ?>
             $isFined = $loan['fine_id'] != null;
             $isFinePaid = $isFined ? (($loan['amount_paid'] ?? 0) >= $loan['fine_amount']) : true;
 
-            $isLate = $now->isAfter($loanDueDate);
+            $isLate = \App\Models\LoanModel::daysLate($loan['due_date'], $loan['return_date']) > 0;
           ?>
             <tr>
               <th scope="row"><?= $i++; ?></th>
