@@ -29,13 +29,7 @@ class RacksController extends ResourceController
 
         $racks = $this->rackModel->paginate($itemPerPage, 'racks');
 
-        $bookCountInRacks = [];
-
-        foreach ($racks as $rack) {
-            array_push($bookCountInRacks, $this->bookModel
-                ->where('rack_id', $rack['id'])
-                ->countAllResults());
-        }
+        $bookCountInRacks = $this->bookModel->countsBy('rack_id', array_column($racks, 'id'));
 
         $data = [
             'racks'             => $racks,
@@ -64,10 +58,7 @@ class RacksController extends ResourceController
         $itemPerPage = 20;
 
         $books = $this->bookModel
-            ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')
-            ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-            ->join('categories', 'books.category_id = categories.id', 'LEFT')
-            ->join('racks', 'books.rack_id = racks.id', 'LEFT')
+            ->withDetails()
             ->where('rack_id', $id)
             ->paginate($itemPerPage, 'books');
 

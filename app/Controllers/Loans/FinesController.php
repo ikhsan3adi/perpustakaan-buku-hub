@@ -39,26 +39,14 @@ class FinesController extends ResourceController
         $keyword = $this->request->getGet('search');
         $paidOffFilter = ($this->request->getVar('paid-off') ?? 'false') === 'true';
 
-        $this->loanModel
-            ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, loans.*')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->join('fines', 'fines.loan_id = loans.id AND fines.deleted_at IS NULL', 'INNER', false)
-            ->where('loans.deleted_at', null)
-            ->where('loans.return_date IS NOT NULL')
-            ->where('COALESCE(fines.amount_paid, 0) ' . ($paidOffFilter ? '>=' : '<') . ' fines.fine_amount', null, false);
-
-        if ($keyword) {
-            $this->loanModel->groupStart()
-                ->like('first_name', $keyword, insensitiveSearch: true)
-                ->orLike('last_name', $keyword, insensitiveSearch: true)
-                ->orLike('email', $keyword, insensitiveSearch: true)
-                ->orLike('title', $keyword, insensitiveSearch: true)
-                ->orLike('slug', $keyword, insensitiveSearch: true)
-                ->groupEnd();
-        }
-
-        $fines = $this->loanModel->orderBy('loans.id')->paginate($itemPerPage, 'fines');
+        $fines = $this->loanModel
+            ->withMemberAndBook()
+            ->withFine('INNER')
+            ->returned()
+            ->where('COALESCE(fines.amount_paid, 0) ' . ($paidOffFilter ? '>=' : '<') . ' fines.fine_amount', null, false)
+            ->search($keyword)
+            ->orderBy('loans.id')
+            ->paginate($itemPerPage, 'fines');
 
         $data = [
             'paidOffFilter' => $paidOffFilter,
@@ -66,7 +54,7 @@ class FinesController extends ResourceController
             'pager'         => $this->loanModel->pager,
             'currentPage'   => $this->request->getVar('page_fines') ?? 1,
             'itemPerPage'   => $itemPerPage,
-            'search'        => $this->request->getGet('search')
+            'search'        => $keyword
         ];
 
         return view('fines/index', $data);
@@ -80,23 +68,11 @@ class FinesController extends ResourceController
             if (empty($param)) return;
 
             $returns = $this->loanModel
-                ->select('members.*, books.*, fines.*, fines.id as fine_id, fines.deleted_at as fine_deleted, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->join('fines', 'fines.loan_id = loans.id', 'INNER')
-                ->like('first_name', $param, insensitiveSearch: true)
-                ->orLike('last_name', $param, insensitiveSearch: true)
-                ->orLike('email', $param, insensitiveSearch: true)
-                ->orLike('title', $param, insensitiveSearch: true)
-                ->orLike('author', $param, insensitiveSearch: true)
-                ->orLike('publisher', $param, insensitiveSearch: true)
-                ->orWhere('loans.uid', $param)
-                ->orWhere('members.uid', $param)
+                ->withMemberAndBook()
+                ->withFine('INNER')
+                ->returned()
+                ->search($param)
                 ->findAll();
-
-            $returns = array_filter($returns, function ($return) {
-                return $return['deleted_at'] == null && $return['return_date'] != null && $return['fine_deleted'] == null;
-            });
 
             if (empty($returns)) {
                 return view('fines/return', ['msg' => 'Loan not found']);
@@ -110,18 +86,7 @@ class FinesController extends ResourceController
 
     public function pay($uid = null, $validation = null, $oldInput = null)
     {
-        $returns = $this->loanModel
-            ->select('members.*, books.*, fines.*, fines.id as fine_id, fines.deleted_at as fine_deleted, racks.name as rack, loans.*')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-            ->join('fines', 'fines.loan_id = loans.id', 'INNER')
-            ->where('loans.uid', $uid)
-            ->findAll();
-
-        $return = array_filter($returns, function ($r) {
-            return $r['deleted_at'] == null && $r['fine_id'] != null && $r['return_date'] != null && $r['fine_deleted'] == null && $r['paid_at'] == null;
-        });
+        $return = $this->findUnpaidReturn($uid);
 
         if (empty($return)) {
             throw new PageNotFoundException('Return not found');
@@ -130,8 +95,20 @@ class FinesController extends ResourceController
         return view('fines/pay', [
             'validation' => $validation ?? \Config\Services::validation(),
             'oldInput'   => $oldInput,
-            'return'     => $return[array_key_first($return)]
+            'return'     => $return
         ]);
+    }
+
+    private function findUnpaidReturn(?string $uid): ?array
+    {
+        return $this->loanModel
+            ->withMemberAndBook()
+            ->withBookDetails()
+            ->withFine('INNER')
+            ->returned()
+            ->where('fines.paid_at', null)
+            ->where('loans.uid', $uid)
+            ->first();
     }
 
     /**
@@ -177,39 +154,51 @@ class FinesController extends ResourceController
             return $this->pay($uid, \Config\Services::validation(), $this->request->getVar());
         }
 
-        $returns = $this->loanModel
-            ->select('fines.*, fines.id as fine_id, fines.deleted_at as fine_deleted, loans.*')
-            ->join('fines', 'fines.loan_id = loans.id', 'INNER')
-            ->where('loans.uid', $uid)
-            ->findAll();
-
-        $return = array_filter($returns, function ($r) {
-            return $r['deleted_at'] == null && $r['fine_id'] != null && $r['return_date'] != null && $r['fine_deleted'] == null && $r['paid_at'] == null;
-        });
+        $return = $this->findUnpaidReturn($uid);
 
         if (empty($return)) {
             throw new PageNotFoundException('Return not found');
         }
 
-        $return = $return[array_key_first($return)];
+        $db = $this->loanModel->db;
+        $db->transBegin();
 
-        $nominal = $this->request->getVar('nominal');
-        $newAmountPaid = intval($return['amount_paid'] ?? 0) + intval($nominal);
+        try {
+            // Kunci baris denda agar dua pembayaran bersamaan sama-sama tercatat.
+            $fine = $db->query(
+                'SELECT fine_amount, amount_paid, paid_at FROM ' . $db->prefixTable('fines') . ' WHERE id = ? FOR UPDATE',
+                [$return['fine_id']]
+            )->getRowArray();
 
-        if (!$this->fineModel->update(
-            $return['fine_id'],
-            [
+            $newAmountPaid = (int) $fine['amount_paid'] + (int) $this->request->getVar('nominal');
+            $isPaidOff = $newAmountPaid >= (int) $fine['fine_amount'];
+
+            $isSaved = $fine['paid_at'] === null && $this->fineModel->update($return['fine_id'], [
                 'amount_paid' => $newAmountPaid,
-                'paid_at'     => $newAmountPaid >= $return['fine_amount'] ? Time::now()->toDateTimeString() : null
-            ]
-        )) {
-            session()->setFlashdata(['msg' => 'Update failed']);
-            return $this->pay($uid, \Config\Services::validation(), $this->request->getVar());
+                'paid_at'     => $isPaidOff ? Time::now()->toDateTimeString() : null,
+            ]);
+
+            if ($isSaved && $isPaidOff) {
+                $isSaved = $this->loanModel->update($return['id'], ['qr_code' => null]);
+            }
+
+            $isSaved = $isSaved && $db->transStatus();
+        } catch (\Throwable $e) {
+            log_message('error', 'Fine payment failed: ' . $e->getMessage());
+            $isSaved = false;
         }
 
-        if ($newAmountPaid >= $return['fine_amount']) {
+        if (!$isSaved) {
+            $db->transRollback();
+            $db->resetTransStatus();
+            session()->setFlashdata(['msg' => 'Update failed', 'error' => true]);
+            return redirect()->to('admin/fines');
+        }
+
+        $db->transCommit();
+
+        if ($isPaidOff) {
             deleteLoansQRCode($return['qr_code']);
-            $this->loanModel->update($return['id'], ['qr_code' => null]);
         }
 
         session()->setFlashdata(['msg' => 'Update fine successful']);

@@ -9,6 +9,7 @@ use App\Models\LoanModel;
 use App\Models\MemberModel;
 use App\Models\RackModel;
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Model;
 use CodeIgniter\RESTful\ResourceController;
 
 class DashboardController extends ResourceController
@@ -50,206 +51,121 @@ class DashboardController extends ResourceController
 
     protected function getDataSummaries(): array
     {
-        $books = $this->bookModel
-            ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-            ->findAll();
-
-        $totalBookStocks = array_reduce(
-            array_map(function ($book) {
-                return $book['quantity'];
-            }, $books),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
+        $stock = $this->bookModel
+            ->selectSum('book_stock.quantity', 'total')
+            ->join('book_stock', 'books.id = book_stock.book_id')
+            ->first();
 
         return [
-            'books'                 => $books,
-            'totalBookStock'        => $totalBookStocks,
-            'racks'                 => $this->rackModel->findAll(),
-            'categories'            => $this->categoryModel->findAll(),
-            'members'               => $this->memberModel->findAll(),
-            'loans'                 => $this->loanModel->findAll(),
+            'bookCount'      => $this->bookModel->countAllResults(),
+            'totalBookStock' => (int) ($stock['total'] ?? 0),
+            'rackCount'      => $this->rackModel->countAllResults(),
+            'categoryCount'  => $this->categoryModel->countAllResults(),
+            'memberCount'    => $this->memberModel->countAllResults(),
+            'loanCount'      => $this->loanModel->countAllResults(),
         ];
     }
 
     protected function getReports(): array
     {
-        $now = Time::now(locale: 'id');
-
-        $todayMidnight = $now->today()->toDateTimeString();
-        $tomorrowMidnight = $now->tomorrow()->toDateTimeString();
-
-        $newMembersToday = $this->memberModel
-            ->where("created_at BETWEEN '{$todayMidnight}' AND '{$tomorrowMidnight}'")
-            ->findAll();
-
-        $newLoansToday = $this->loanModel
-            ->where("created_at BETWEEN '{$todayMidnight}' AND '{$tomorrowMidnight}'")
-            ->findAll();
-
-        $newBookReturnsToday = $this->loanModel
-            ->where("return_date BETWEEN '{$todayMidnight}' AND '{$tomorrowMidnight}'")
-            ->findAll();
-
-        $returnDueToday = $this->loanModel
-            ->where("due_date BETWEEN '{$todayMidnight}' AND '{$tomorrowMidnight}'")
-            ->findAll();
+        $today = Time::today()->toDateString();
 
         return [
-            'newMembersToday'       => $newMembersToday,
-            'newLoansToday'         => $newLoansToday,
-            'newBookReturnsToday'   => $newBookReturnsToday,
-            'returnDueToday'        => $returnDueToday,
+            'newMembersToday'     => $this->dailyCounts($this->memberModel, 'created_at', 1)[$today],
+            'newLoansToday'       => $this->dailyCounts($this->loanModel, 'created_at', 1)[$today],
+            'newBookReturnsToday' => $this->dailyCounts($this->loanModel, 'return_date', 1)[$today],
+            'returnDueToday'      => $this->loanModel->where('due_date', $today)->countAllResults(),
         ];
     }
 
     protected function getWeeklyOverview(): array
     {
-        $now = Time::now(locale: 'id');
-        $lastWeekDateStringRange = [];
-
-        $newMembersOverview = [];
-        $loansOverview = [];
-        $returnsOverview = [];
-
-        for ($i = 6; $i >= 0; $i--) {
-            $t = $now->today()->subDays($i);
-
-            $todayDateTimeString = $now->today()->subDays($i)->toDateTimeString();
-            $tomorrowDateTimeString = $now->tomorrow()->subDays($i)->toDateTimeString();
-
-            array_push($lastWeekDateStringRange, "{$t->getDay()}/" . ($t->getMonth() <= 9 ? '0' : '') . $t->getMonth());
-
-            array_push(
-                $newMembersOverview,
-                count(
-                    $this->memberModel
-                        ->where("created_at BETWEEN '{$todayDateTimeString}' AND '{$tomorrowDateTimeString}'")
-                        ->findAll()
-                )
-            );
-            array_push(
-                $loansOverview,
-                count(
-                    $this->loanModel
-                        ->where("created_at BETWEEN '{$todayDateTimeString}' AND '{$tomorrowDateTimeString}'")
-                        ->findAll()
-                )
-            );
-            array_push(
-                $returnsOverview,
-                count(
-                    $this->loanModel
-                        ->where("return_date BETWEEN '{$todayDateTimeString}' AND '{$tomorrowDateTimeString}'")
-                        ->findAll()
-                )
-            );
-        }
+        $newMembers = $this->dailyCounts($this->memberModel, 'created_at', 7);
 
         return [
-            'dateNow'                   => $now,
-            'lastWeekDateStringRange'   => $lastWeekDateStringRange,
-            'newMembersOverview'        => $newMembersOverview,
-            'loansOverview'             => $loansOverview,
-            'returnsOverview'           => $returnsOverview,
+            'dateNow'                 => Time::now(locale: 'id'),
+            'lastWeekDateStringRange' => array_map(static fn ($day) => date('j/m', strtotime($day)), array_keys($newMembers)),
+            'newMembersOverview'      => array_values($newMembers),
+            'loansOverview'           => array_values($this->dailyCounts($this->loanModel, 'created_at', 7)),
+            'returnsOverview'         => array_values($this->dailyCounts($this->loanModel, 'return_date', 7)),
         ];
+    }
+
+    /**
+     * Jumlah baris per hari selama $days hari terakhir, termasuk hari ini.
+     *
+     * @return array<string, int> Kunci berupa tanggal Y-m-d, hari kosong bernilai 0
+     */
+    private function dailyCounts(Model $model, string $column, int $days): array
+    {
+        $today = Time::today();
+        $counts = [];
+
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $counts[$today->subDays($i)->toDateString()] = 0;
+        }
+
+        $rows = $model
+            ->select("DATE({$column}) AS day, COUNT(*) AS total", false)
+            ->where("{$column} >=", $today->subDays($days - 1)->toDateTimeString())
+            ->where("{$column} <", $today->addDays(1)->toDateTimeString())
+            ->groupBy('day')
+            ->findAll();
+
+        foreach ($rows as $row) {
+            $counts[$row['day']] = (int) $row['total'];
+        }
+
+        return $counts;
     }
 
     protected function getMonthlyFines(): array
     {
-        $now = Time::now(locale: 'id');
-
-        $firstDayLastMonth = $now->today()->subMonths(1)->setDay(1)->toDateTimeString();
-        $lastDayLastMonth = $now->today()->setDay(1)->subSeconds(1)->toDateTimeString();
-        $firstDayThisMonth = $now->today()->setDay(1)->toDateTimeString();
-        $now;
-
-        $finesDataLastMonth = $this->fineModel
-            ->where("created_at BETWEEN '{$firstDayLastMonth}' AND '{$lastDayLastMonth}'")
-            ->findAll();
-        $finesDataThisMonth = $this->fineModel
-            ->where("created_at BETWEEN '{$firstDayThisMonth}' AND '{$now->toDateTimeString()}'")
-            ->findAll();
-
-        $fineIncomeLastMonth['value'] = array_reduce(
-            array_map(function ($fine) {
-                return $fine['amount_paid'] ?? 0;
-            }, $finesDataLastMonth),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-        $fineIncomeLastMonth['month'] = $now->subMonths(1)->toLocalizedString('MMMM Y');
-
-        $fineIncomeThisMonth['value'] = array_reduce(
-            array_map(function ($fine) {
-                return $fine['amount_paid'] ?? 0;
-            }, $finesDataThisMonth),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-        $fineIncomeThisMonth['month'] = $now->toLocalizedString('MMMM Y');
+        // Hitung dari tanggal 1 agar tanggal 29-31 tidak melompati bulan.
+        $thisMonth = Time::today(locale: 'id')->setDay(1);
 
         return [
-            'fineIncomeLastMonth' => $fineIncomeLastMonth,
-            'fineIncomeThisMonth' => $fineIncomeThisMonth
+            'fineIncomeLastMonth' => $this->fineIncome($thisMonth->subMonths(1)),
+            'fineIncomeThisMonth' => $this->fineIncome($thisMonth),
+        ];
+    }
+
+    private function fineIncome(Time $month): array
+    {
+        $row = $this->fineModel
+            ->selectSum('amount_paid')
+            ->where('created_at >=', $month->toDateTimeString())
+            ->where('created_at <', $month->addMonths(1)->toDateTimeString())
+            ->first();
+
+        return [
+            'value' => (int) ($row['amount_paid'] ?? 0),
+            'month' => $month->toLocalizedString('MMMM Y'),
         ];
     }
 
     protected function getTotalArrears(): array
     {
-        $fines = $this->fineModel->findAll();
+        $summary = $this->fineModel
+            ->select('SUM(GREATEST(CAST(fine_amount AS SIGNED) - COALESCE(amount_paid, 0), 0)) AS total, MIN(created_at) AS oldest', false)
+            ->first();
 
-        $totalFines = array_reduce(
-            array_map(function ($fine) {
-                return $fine['fine_amount'];
-            }, $fines),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-
-        $totalFinesPaid = array_reduce(
-            array_map(function ($fine) {
-                if (($fine['amount_paid'] ?? 0) > $fine['fine_amount']) {
-                    return $fine['fine_amount'];
-                }
-                return $fine['amount_paid'];
-            }, $fines),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-
-        $fines = $this->fineModel->limit(100)->orderBy('created_at')->findAll();
-
-        $carry = 0;
         $arrears = [];
+        $carry = 0;
 
-        foreach ($fines as $fine) {
-            $arrear = $carry;
+        foreach ($this->fineModel->orderBy('created_at')->findAll(100) as $fine) {
+            $carry += max(0, $fine['fine_amount'] - ($fine['amount_paid'] ?? 0));
 
-            if (($fine['amount_paid'] ?? 0) <= $fine['fine_amount']) {
-                $arrear = $carry + ($fine['fine_amount'] - $fine['amount_paid']);
-            }
-
-            array_push($arrears, [
-                'arrear' => $arrear,
-                'date' => Time::parse($fine['created_at'], locale: 'id')->toLocalizedString('d MMMM Y')
-            ]);
-            $carry = $arrear;
+            $arrears[] = [
+                'arrear' => $carry,
+                'date'   => Time::parse($fine['created_at'], locale: 'id')->toLocalizedString('d MMMM Y'),
+            ];
         }
 
-        $totalArrears = $totalFines - $totalFinesPaid;
-
-        $oldestFineDate = Time::parse($this->fineModel->selectMin('created_at')->first()['created_at'] ?? 'now', locale: 'id');
-
         return [
-            'arrears' => $arrears,
-            'totalArrears' => $totalArrears,
-            'oldestFineDate' => $oldestFineDate,
+            'arrears'        => $arrears,
+            'totalArrears'   => (int) ($summary['total'] ?? 0),
+            'oldestFineDate' => Time::parse($summary['oldest'] ?? 'now', locale: 'id'),
         ];
     }
 }

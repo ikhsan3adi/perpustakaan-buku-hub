@@ -15,7 +15,7 @@
             <i class="ti ti-book"></i>
           </h2>
           <h3>
-            <?= count($books); ?> Buku
+            <?= $bookCount; ?> Buku
           </h3>
         </div>
       </div>
@@ -45,7 +45,7 @@
             <i class="ti ti-columns"></i>
           </h2>
           <h3>
-            <?= count($racks); ?> Rak Buku
+            <?= $rackCount; ?> Rak Buku
           </h3>
         </div>
       </div>
@@ -60,7 +60,7 @@
             <i class="ti ti-category-2"></i>
           </h2>
           <h3>
-            <?= count($categories); ?> Kategori
+            <?= $categoryCount; ?> Kategori
           </h3>
         </div>
       </div>
@@ -78,7 +78,7 @@
             <i class="ti ti-user"></i>
           </h2>
           <h3>
-            <?= count($members); ?> Anggota
+            <?= $memberCount; ?> Anggota
           </h3>
         </div>
       </div>
@@ -93,7 +93,7 @@
             <i class="ti ti-arrows-exchange"></i>
           </h2>
           <h3>
-            <?= count($loans); ?> Transaksi Peminjaman
+            <?= $loanCount; ?> Transaksi Peminjaman
           </h3>
         </div>
       </div>
@@ -113,19 +113,19 @@
         <div class="row text-center">
           <div class="col-6 col-md-3">
             <h4 class="text-success"><b>Anggota Baru</b></h4>
-            <h3><?= count($newMembersToday) ?></h3>
+            <h3><?= $newMembersToday ?></h3>
           </div>
           <div class="col-6 col-md-3">
             <h4 class="text-info"><b>Peminjaman</b></h4>
-            <h3><?= count($newLoansToday) ?></h3>
+            <h3><?= $newLoansToday ?></h3>
           </div>
           <div class="col-6 col-md-3">
             <h4 class="text-info"><b>Pengembalian</b></h4>
-            <h3><?= count($newBookReturnsToday) ?></h3>
+            <h3><?= $newBookReturnsToday ?></h3>
           </div>
           <div class="col-6 col-md-3">
             <h4 class="text-danger"><b>Jatuh Tempo</b></h4>
-            <h3><?= count($returnDueToday) ?></h3>
+            <h3><?= $returnDueToday ?></h3>
           </div>
         </div>
       </div>

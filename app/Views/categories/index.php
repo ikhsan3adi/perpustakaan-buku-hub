@@ -45,7 +45,7 @@
                   <b><?= esc($category['name']); ?></b>
                 </a>
               </td>
-              <td class="text-center"><?= esc($bookCountInCategories[$key]); ?></td>
+              <td class="text-center"><?= esc($bookCountInCategories[$category['id']] ?? 0); ?></td>
               <td>
                 <div class="d-flex justify-content-center gap-2">
                   <a href="<?= base_url("admin/categories/{$category['id']}/edit"); ?>" class="btn btn-primary mb-2">

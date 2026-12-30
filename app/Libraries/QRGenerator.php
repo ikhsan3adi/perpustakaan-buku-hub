@@ -64,4 +64,26 @@ class QRGenerator
 
         return $filename;
     }
+
+    /**
+     * @param array $member Berisi first_name dan last_name
+     */
+    public function generateForLoan(string $loanUid, array $member, string $bookTitle): string
+    {
+        $label = mb_substr($this->fullName($member), 0, 12) . '_' . mb_substr($bookTitle, 0, 12);
+
+        return $this->generateQRCode($loanUid, labelText: $label, dir: LOANS_QR_CODE_PATH, filename: $label);
+    }
+
+    public function generateForMember(array $member): string
+    {
+        $label = $this->fullName($member);
+
+        return $this->generateQRCode($member['uid'], labelText: $label, dir: MEMBERS_QR_CODE_PATH, filename: $label);
+    }
+
+    private function fullName(array $member): string
+    {
+        return $member['first_name'] . (! empty($member['last_name']) ? ' ' . $member['last_name'] : '');
+    }
 }

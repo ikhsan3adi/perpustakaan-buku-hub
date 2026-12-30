@@ -50,7 +50,7 @@
                 <?= esc($rack['floor']); ?>
               </td>
               <td class="text-center">
-                <?= esc($bookCountInRacks[$key]); ?>
+                <?= esc($bookCountInRacks[$rack['id']] ?? 0); ?>
               </td>
               <td>
                 <div class="d-flex justify-content-center gap-2">
