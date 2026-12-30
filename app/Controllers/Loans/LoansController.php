@@ -35,29 +35,26 @@ class LoansController extends ResourceController
     {
         $itemPerPage = 20;
 
-        if ($this->request->getGet('search')) {
-            $keyword = $this->request->getGet('search');
-            $loans = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
+        $keyword = $this->request->getGet('search');
+
+        $this->loanModel
+            ->select('members.*, members.uid as member_uid, books.*, loans.*')
+            ->join('members', 'loans.member_id = members.id', 'LEFT')
+            ->join('books', 'loans.book_id = books.id', 'LEFT')
+            ->where('loans.deleted_at', null)
+            ->where('loans.return_date', null);
+
+        if ($keyword) {
+            $this->loanModel->groupStart()
                 ->like('first_name', $keyword, insensitiveSearch: true)
                 ->orLike('last_name', $keyword, insensitiveSearch: true)
                 ->orLike('email', $keyword, insensitiveSearch: true)
                 ->orLike('title', $keyword, insensitiveSearch: true)
                 ->orLike('slug', $keyword, insensitiveSearch: true)
-                ->paginate($itemPerPage, 'loans');
-        } else {
-            $loans = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->paginate($itemPerPage, 'loans');
+                ->groupEnd();
         }
 
-        $loans = array_filter($loans, function ($loan) {
-            return $loan['deleted_at'] == null && $loan['return_date'] == null;
-        });
+        $loans = $this->loanModel->orderBy('loans.id')->paginate($itemPerPage, 'loans');
 
         $data = [
             'loans'         => $loans,
@@ -214,21 +211,7 @@ class LoansController extends ResourceController
 
     protected function getRemainingBookStocks($book)
     {
-        $loans = $this->loanModel->where([
-            'book_id' => $book['id'],
-            'return_date' => null
-        ])->findAll();
-
-        $loanCount = array_reduce(
-            array_map(function ($loan) {
-                return $loan['quantity'];
-            }, $loans),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-
-        return $book['quantity'] - $loanCount;
+        return (int) $book['quantity'] - $this->loanModel->borrowedQuantity($book['id']);
     }
 
     /**
@@ -256,6 +239,7 @@ class LoansController extends ResourceController
 
         foreach ($bookSlugs as $slug) {
             $book = $this->bookModel
+                ->select('books.*, book_stock.quantity')
                 ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
                 ->where('books.slug', $slug)->first();
 
@@ -288,6 +272,8 @@ class LoansController extends ResourceController
 
         $bookSlugs = $this->request->getVar('slugs') or die();
 
+        $bookSlugs = array_values(array_unique($bookSlugs));
+
         foreach ($bookSlugs as $slug) {
             $validation['quantity-' . $slug] = 'required|numeric|integer|greater_than[0]|less_than_equal_to[10]';
             $validation['duration-' . $slug] = 'required|numeric|integer|greater_than[0]|less_than_equal_to[30]';
@@ -306,44 +292,89 @@ class LoansController extends ResourceController
             return redirect()->to('admin/loans/new/members/search');
         }
 
-        $newLoanIds = [];
+        $books = [];
 
         foreach ($bookSlugs as $slug) {
-            $duration = $this->request->getVar('duration-' . $slug);
-            $quantity = $this->request->getVar('quantity-' . $slug);
-
             $book = $this->bookModel->where('slug', $slug)->first();
 
-            if (empty($duration) || empty($quantity) || empty($book)) {
-                continue;
+            if (empty($book)) {
+                session()->setFlashdata(['msg' => 'Book not found', 'error' => true]);
+                return redirect()->to('admin/loans/new/members/search');
             }
 
-            $loanUid = sha1($book['slug'] . $member['uid'] . time());
+            $books[$slug] = $book;
+        }
+
+        $newLoanIds = [];
+        $qrCodes = [];
+        $db = $this->loanModel->db;
+
+        $db->transBegin();
+
+        try {
+            // Kunci semua baris stok lebih dulu agar dua peminjaman bersamaan
+            // tidak sama-sama lolos pengecekan stok.
+            $stockRows = $db->query(
+                'SELECT book_id, quantity FROM ' . $db->prefixTable('book_stock') . ' WHERE book_id IN ? ORDER BY id FOR UPDATE',
+                [array_column($books, 'id')]
+            )->getResultArray();
+            $stocks = array_column($stockRows, 'quantity', 'book_id');
+
+            $validator = \Config\Services::validation();
+            $isStockEnough = true;
+
+            foreach ($books as $slug => $book) {
+                $remaining = max(0, (int) ($stocks[$book['id']] ?? 0) - $this->loanModel->borrowedQuantity($book['id']));
+
+                if ((int) $this->request->getVar('quantity-' . $slug) > $remaining) {
+                    $validator->setError('quantity-' . $slug, "Stok tidak mencukupi. Tersisa: {$remaining}");
+                    $isStockEnough = false;
+                }
+            }
+
+            if (!$isStockEnough) {
+                $db->transRollback();
+                return $this->new($validator, $this->request->getVar());
+            }
 
             $qrGenerator = new QRGenerator();
 
-            $qrCodeLabel = substr($member['first_name'] . ($member['last_name'] ? " {$member['last_name']}" : ''), 0, 12) . '_' . substr($book['title'], 0, 12);
+            foreach ($books as $slug => $book) {
+                $loanUid = bin2hex(random_bytes(20));
 
-            $qrCode = $qrGenerator->generateQRCode(
-                data: $loanUid,
-                labelText: $qrCodeLabel,
-                dir: LOANS_QR_CODE_PATH,
-                filename: $qrCodeLabel
-            );
+                $qrCodeLabel = substr($member['first_name'] . ($member['last_name'] ? " {$member['last_name']}" : ''), 0, 12) . '_' . substr($book['title'], 0, 12);
 
-            $newLoan = [
-                'book_id' => $book['id'],
-                'quantity' => $quantity,
-                'member_id' => $member['id'],
-                'uid' => $loanUid,
-                'loan_date' => Time::now()->toDateTimeString(),
-                'due_date' => Time::now()->addDays(intval($duration))->toDateTimeString(),
-                'qr_code' => $qrCode,
-            ];
+                $qrCode = $qrGenerator->generateQRCode(
+                    data: $loanUid,
+                    labelText: $qrCodeLabel,
+                    dir: LOANS_QR_CODE_PATH,
+                    filename: $qrCodeLabel
+                );
+                $qrCodes[] = $qrCode;
 
-            $this->loanModel->insert($newLoan);
+                $newLoanIds[] = $this->loanModel->insert([
+                    'book_id' => $book['id'],
+                    'quantity' => $this->request->getVar('quantity-' . $slug),
+                    'member_id' => $member['id'],
+                    'uid' => $loanUid,
+                    'loan_date' => Time::now()->toDateTimeString(),
+                    'due_date' => Time::now()->addDays((int) $this->request->getVar('duration-' . $slug))->toDateTimeString(),
+                    'qr_code' => $qrCode,
+                ]);
+            }
 
-            array_push($newLoanIds, $this->loanModel->getInsertID());
+            if ($db->transStatus() === false || in_array(false, $newLoanIds, true)) {
+                throw new \RuntimeException('Failed to save loans');
+            }
+
+            $db->transCommit();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            array_map('deleteLoansQRCode', $qrCodes);
+            log_message('error', 'Loan creation failed: ' . $e->getMessage());
+
+            session()->setFlashdata(['msg' => 'Failed to create loan', 'error' => true]);
+            return redirect()->to('admin/loans/new/members/search');
         }
 
         $newLoans = array_map(function ($id) {

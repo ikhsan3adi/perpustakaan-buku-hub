@@ -45,15 +45,13 @@ class BooksController extends ResourceController
                 ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
                 ->join('categories', 'books.category_id = categories.id', 'LEFT')
                 ->join('racks', 'books.rack_id = racks.id', 'LEFT')
+                ->groupStart()
                 ->like('title', $keyword, insensitiveSearch: true)
                 ->orLike('slug', $keyword, insensitiveSearch: true)
                 ->orLike('author', $keyword, insensitiveSearch: true)
                 ->orLike('publisher', $keyword, insensitiveSearch: true)
+                ->groupEnd()
                 ->paginate($itemPerPage, 'books');
-
-            $books = array_filter($books, function ($book) {
-                return $book['deleted_at'] == null;
-            });
         } else {
             $books = $this->bookModel
                 ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')
@@ -92,25 +90,12 @@ class BooksController extends ResourceController
             throw new PageNotFoundException('Book with slug \'' . $slug . '\' not found');
         }
 
-        $loans = $this->loanModel->where([
-            'book_id' => $book['id'],
-            'return_date' => null
-        ])->findAll();
-
-        $loanCount = array_reduce(
-            array_map(function ($loan) {
-                return $loan['quantity'];
-            }, $loans),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-
+        $loanCount = $this->loanModel->borrowedQuantity($book['id']);
         $bookStock = $book['quantity'] - $loanCount;
 
         $data = [
             'book'      => $book,
-            'loanCount' => $loanCount ?? 0,
+            'loanCount' => $loanCount,
             'bookStock' => $bookStock
         ];
 
@@ -249,6 +234,9 @@ class BooksController extends ResourceController
             throw new PageNotFoundException('Book with slug \'' . $slug . '\' not found');
         }
 
+        // Stok total tidak boleh lebih kecil dari yang sedang dipinjam.
+        $minStock = max(1, $this->loanModel->borrowedQuantity($book['id']));
+
         if (!$this->validate([
             'cover'     => 'is_image[cover]|mime_in[cover,image/jpg,image/jpeg,image/gif,image/png,image/webp]|max_size[cover,5120]',
             'title'     => 'required|string|max_length[127]',
@@ -258,7 +246,7 @@ class BooksController extends ResourceController
             'year'      => 'required|numeric|min_length[4]|max_length[4]|less_than_equal_to[2100]',
             'rack'      => 'required|numeric',
             'category'  => 'required|numeric',
-            'stock'     => 'required|numeric|greater_than_equal_to[1]',
+            'stock'     => "required|numeric|greater_than_equal_to[{$minStock}]",
         ])) {
             $categories = $this->categoryModel->findAll();
             $racks = $this->rackModel->findAll();
@@ -337,6 +325,11 @@ class BooksController extends ResourceController
 
         if (empty($book)) {
             throw new PageNotFoundException('Book with slug \'' . $slug . '\' not found');
+        }
+
+        if ($this->loanModel->borrowedQuantity($book['id']) > 0) {
+            session()->setFlashdata(['msg' => 'Book cannot be deleted while it is still on loan', 'error' => true]);
+            return redirect()->back();
         }
 
         $bookStock = $this->bookStockModel->where('book_id', $book['id'])->first();

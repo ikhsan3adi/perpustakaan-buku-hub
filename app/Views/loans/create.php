@@ -60,7 +60,7 @@
                   </div>
                   <div class="col-2">
                     <label for="quantity-<?= esc($book['slug']); ?>" class="form-label">Jumlah</label>
-                    <input type="number" class="form-control <?php if ($validation->hasError("quantity-{$book['slug']}")) : ?>is-invalid<?php endif ?>" id="quantity-<?= esc($book['slug']); ?>" name="quantity-<?= esc($book['slug']); ?>" value="1" placeholder="max=10" max="<?= esc($book['stock'] < 10 ? $book['stock'] : 10); ?>" min="1" aria-describedby="bookStock" required>
+                    <input type="number" class="form-control <?php if ($validation->hasError("quantity-{$book['slug']}")) : ?>is-invalid<?php endif ?>" id="quantity-<?= esc($book['slug']); ?>" name="quantity-<?= esc($book['slug']); ?>" value="<?= esc($oldInput['quantity-' . $book['slug']] ?? 1); ?>" placeholder="max=10" max="<?= esc($book['stock'] < 10 ? $book['stock'] : 10); ?>" min="1" aria-describedby="bookStock" required>
                     <div class="invalid-feedback">
                       <?= esc($validation->getError("quantity-{$book['slug']}")); ?>
                     </div>

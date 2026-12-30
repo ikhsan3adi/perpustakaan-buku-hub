@@ -110,7 +110,7 @@ if (session()->getFlashdata('msg')) : ?>
               </td>
               <td class="text-danger-emphasis">
                 <p><b><?= $loanReturnDate->toLocalizedString('dd/MM/y'); ?></b></p>
-                <p class="text-body"><?= esc("Terlambat: " . abs($loanReturnDate->difference($loanDueDate)->getDays()) . " Hari"); ?></p>
+                <p class="text-body"><?= esc("Terlambat: " . \App\Models\LoanModel::daysLate($fine['due_date'], $fine['return_date']) . " Hari"); ?></p>
               </td>
               <td>
                 <h5>Rp<?= esc($fine['amount_paid'] ?? 0); ?></h5>

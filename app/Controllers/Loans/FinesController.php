@@ -36,43 +36,29 @@ class FinesController extends ResourceController
     {
         $itemPerPage = 20;
 
-        if ($this->request->getGet('search')) {
-            $keyword = $this->request->getGet('search');
-            $fines = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, fines.deleted_at as fine_deleted, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->join('fines', 'fines.loan_id = loans.id', 'INNER')
+        $keyword = $this->request->getGet('search');
+        $paidOffFilter = ($this->request->getVar('paid-off') ?? 'false') === 'true';
+
+        $this->loanModel
+            ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, loans.*')
+            ->join('members', 'loans.member_id = members.id', 'LEFT')
+            ->join('books', 'loans.book_id = books.id', 'LEFT')
+            ->join('fines', 'fines.loan_id = loans.id AND fines.deleted_at IS NULL', 'INNER', false)
+            ->where('loans.deleted_at', null)
+            ->where('loans.return_date IS NOT NULL')
+            ->where('COALESCE(fines.amount_paid, 0) ' . ($paidOffFilter ? '>=' : '<') . ' fines.fine_amount', null, false);
+
+        if ($keyword) {
+            $this->loanModel->groupStart()
                 ->like('first_name', $keyword, insensitiveSearch: true)
                 ->orLike('last_name', $keyword, insensitiveSearch: true)
                 ->orLike('email', $keyword, insensitiveSearch: true)
                 ->orLike('title', $keyword, insensitiveSearch: true)
                 ->orLike('slug', $keyword, insensitiveSearch: true)
-                ->paginate($itemPerPage, 'fines');
-        } else {
-            $fines = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, fines.deleted_at as fine_deleted, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->join('fines', 'fines.loan_id = loans.id', 'INNER')
-                ->paginate($itemPerPage, 'fines');
+                ->groupEnd();
         }
 
-        $paidOffFilter = ($this->request->getVar('paid-off') ?? 'false') === 'true';
-
-        if ($paidOffFilter) {
-            $fines = array_filter($fines, function ($fine) {
-                return $fine['paid_at'] != null || ($fine['amount_paid'] ?? 0) >= $fine['fine_amount'];
-            });
-        } else {
-            $fines = array_filter($fines, function ($fine) {
-                return $fine['paid_at'] == null || $fine['fine_amount'] > ($fine['amount_paid'] ?? 0);
-            });
-        }
-
-        $fines = array_filter($fines, function ($fine) {
-            return $fine['deleted_at'] == null && $fine['return_date'] != null && $fine['fine_deleted'] == null;
-        });
+        $fines = $this->loanModel->orderBy('loans.id')->paginate($itemPerPage, 'fines');
 
         $data = [
             'paidOffFilter' => $paidOffFilter,

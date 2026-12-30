@@ -8,15 +8,14 @@
 <?php
 
 use App\Models\FinesPerDayModel;
+use App\Models\LoanModel;
 use CodeIgniter\I18n\Time;
-
-$now = Time::now(locale: 'id');
 
 $loanCreateDate = Time::parse($loan['loan_date'], locale: 'id');
 $loanDueDate = Time::parse($loan['due_date'], locale: 'id');
 
-$isLate = $now->isAfter($loanDueDate);
-$daysLate = $now->today()->difference($loanDueDate)->getDays();
+$daysLate = LoanModel::daysLate($loan['due_date']);
+$isLate = $daysLate > 0;
 
 ?>
 
@@ -37,7 +36,6 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
 <form action="<?= base_url('admin/returns'); ?>" method="post">
   <?= csrf_field(); ?>
   <input type="hidden" name="loan_uid" value="<?= esc($loan['uid']); ?>">
-  <input type="hidden" name="date" value="<?= Time::now(locale: 'id'); ?>">
   <!-- Loan -->
   <div class="card">
     <div class="card-body">
@@ -96,13 +94,13 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
             </div>
             <div class="col-6 col-md-4 mb-3">
               <label for="loan_date" class="form-label">Terlambat</label>
-              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= esc($isLate ? abs($daysLate) . ' Hari' : '-'); ?>" disabled>
+              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= esc($isLate ? $daysLate . ' Hari' : '-'); ?>" disabled>
             </div>
           </div>
         </div>
         <?php if ($isLate) :
           $finePerDay = FinesPerDayModel::getAmount();
-          $totalFine = abs($daysLate)  * $loan['quantity'] * $finePerDay;
+          $totalFine = $daysLate  * $loan['quantity'] * $finePerDay;
         ?>
           <h5 class="card-title fw-semibold my-3">Denda</h5>
           <div class="row">
@@ -111,7 +109,7 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
               <div class="row">
                 <div class="col-4 d-flex">
                   <div>
-                    <input type="number" class="form-control" value="<?= abs($daysLate); ?>" aria-describedby="daysLateInfo" disabled>
+                    <input type="number" class="form-control" value="<?= $daysLate; ?>" aria-describedby="daysLateInfo" disabled>
                     <div id="daysLateInfo" class="form-text">
                       Hari terlambat
                     </div>

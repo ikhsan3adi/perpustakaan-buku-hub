@@ -197,7 +197,7 @@ if (session()->getFlashdata('msg')) : ?>
             <h5>Tanggal pengembalian: </h5>
             <h4>
               <?= $returnDate->toLocalizedString('d MMMM y'); ?><br>
-              <?= $loanDate->toLocalizedString('HH:mm:ss'); ?>
+              <?= $returnDate->toLocalizedString('HH:mm:ss'); ?>
             </h4>
           </div>
         </div>
@@ -209,11 +209,12 @@ if (session()->getFlashdata('msg')) : ?>
     <div class="card">
       <div class="card-body">
         <?php
+        $daysLate = \App\Models\LoanModel::daysLate($loan['due_date'], $loan['return_date']);
         $isFined = $loan['loan_id'] != null;
-        $isFinePaid =  $isFined ? ($loan['paid_at'] ? true : false) : true;
+        $isFinePaid = ($loan['amount_paid'] ?? 0) >= ($loan['fine_amount'] ?? 0);
         ?>
         <h5>
-          Terlambat : <?= $returnDate->isAfter($dueDate) ? abs($returnDate->difference($dueDate)->getDays()) . ' Hari' : '-'; ?>
+          Terlambat : <?= $daysLate > 0 ? $daysLate . ' Hari' : '-'; ?>
         </h5>
         <h5>Total denda : Rp<?= esc($loan['fine_amount'] ?? 0); ?></h5>
         <h5>Telah dibayar : Rp<?= esc($loan['amount_paid'] ?? 0); ?></h5>

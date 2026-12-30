@@ -38,37 +38,34 @@ class ReturnsController extends ResourceController
     {
         $itemPerPage = 20;
 
-        if ($this->request->getGet('search')) {
-            $keyword = $this->request->getGet('search');
-            $loans = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, fines.deleted_at as fine_deleted, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->join('fines', 'fines.loan_id = loans.id', 'LEFT')
+        $keyword = $this->request->getGet('search');
+
+        $this->loanModel
+            ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, loans.*')
+            ->join('members', 'loans.member_id = members.id', 'LEFT')
+            ->join('books', 'loans.book_id = books.id', 'LEFT')
+            ->join('fines', 'fines.loan_id = loans.id AND fines.deleted_at IS NULL', 'LEFT', false)
+            ->where('loans.deleted_at', null)
+            ->where('loans.return_date IS NOT NULL');
+
+        if ($keyword) {
+            $this->loanModel->groupStart()
                 ->like('first_name', $keyword, insensitiveSearch: true)
                 ->orLike('last_name', $keyword, insensitiveSearch: true)
                 ->orLike('email', $keyword, insensitiveSearch: true)
                 ->orLike('title', $keyword, insensitiveSearch: true)
                 ->orLike('slug', $keyword, insensitiveSearch: true)
-                ->paginate($itemPerPage, 'returns');
-        } else {
-            $loans = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, fines.deleted_at as fine_deleted, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->join('fines', 'fines.loan_id = loans.id', 'LEFT')
-                ->paginate($itemPerPage, 'returns');
+                ->groupEnd();
         }
 
-        $loans = array_filter($loans, function ($loan) {
-            return $loan['deleted_at'] == null && $loan['return_date'] != null && $loan['fine_deleted'] == null;
-        });
+        $loans = $this->loanModel->orderBy('loans.id')->paginate($itemPerPage, 'returns');
 
         $data = [
             'loans'         => $loans,
             'pager'         => $this->loanModel->pager,
             'currentPage'   => $this->request->getVar('page_returns') ?? 1,
             'itemPerPage'   => $itemPerPage,
+            'search'        => $keyword,
         ];
 
         return view('returns/index', $data);
@@ -88,7 +85,7 @@ class ReturnsController extends ResourceController
             ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
             ->join('racks', 'books.rack_id = racks.id', 'LEFT')
             ->join('categories', 'books.category_id = categories.id', 'LEFT')
-            ->join('fines', 'fines.loan_id = loans.id', 'LEFT')
+            ->join('fines', 'fines.loan_id = loans.id AND fines.deleted_at IS NULL', 'LEFT', false)
             ->where('loans.uid', $uid)
             ->where("return_date IS NOT NULL")
             ->first();
@@ -212,47 +209,54 @@ class ReturnsController extends ResourceController
      */
     public function create()
     {
-        $date = Time::parse($this->request->getVar('date') ?? 'now', locale: 'id');
-        $loanUid = $this->request->getVar('loan_uid');
-
-        $loan = $this->loanModel->where('uid', $loanUid)->first();
+        $loan = $this->loanModel
+            ->where('uid', $this->request->getVar('loan_uid'))
+            ->where('return_date', null)
+            ->first();
 
         if (empty($loan)) {
             throw new PageNotFoundException('Loan not found');
         }
 
-        $loanDueDate = Time::parse($loan['due_date'], locale: 'id');
+        // Tanggal selalu dari server, bukan dari form.
+        $returnDate = Time::now()->toDateTimeString();
+        $daysLate = LoanModel::daysLate($loan['due_date'], $returnDate);
 
-        $isLate = $date->isAfter($loanDueDate);
+        $data = ['return_date' => $returnDate];
 
-        if ($isLate) {
-            if (!$this->loanModel->update($loan['id'], [
-                'return_date' => $date->toDateTimeString()
-            ])) {
-                session()->setFlashdata(['msg' => 'Update failed', 'error' => true]);
-                return redirect()->to('admin/returns/new?loan-uid=' . $loan['uid']);
+        if ($daysLate === 0) {
+            $data['qr_code'] = null;
+        }
+
+        $db = $this->loanModel->db;
+        $db->transBegin();
+
+        try {
+            // Syarat return_date mencegah denda ganda bila form terkirim dua kali.
+            $isSaved = $this->loanModel->where('return_date', null)->update($loan['id'], $data)
+                && $db->affectedRows() === 1;
+
+            if ($isSaved && $daysLate > 0) {
+                $isSaved = $this->fineModel->save([
+                    'loan_id' => $loan['id'],
+                    'fine_amount' => $daysLate * $loan['quantity'] * FinesPerDayModel::getAmount(),
+                ]);
             }
+        } catch (\Throwable $e) {
+            log_message('error', 'Return failed: ' . $e->getMessage());
+            $isSaved = false;
+        }
 
-            $finePerDay = FinesPerDayModel::getAmount();
-            $daysLate = $date->today()->difference($loanDueDate)->getDays();
-            $totalFine = abs($daysLate) * $loan['quantity'] * $finePerDay;
+        if (!$isSaved || $db->transStatus() === false) {
+            $db->transRollback();
+            session()->setFlashdata(['msg' => 'Update failed', 'error' => true]);
+            return redirect()->to('admin/returns/new?loan-uid=' . $loan['uid']);
+        }
 
-            if (!$this->fineModel->save([
-                'loan_id' => $loan['id'],
-                'fine_amount' => $totalFine,
-            ])) {
-                session()->setFlashdata(['msg' => 'Update failed', 'error' => true]);
-                return redirect()->to('admin/returns/new?loan-uid=' . $loan['uid']);
-            }
-        } else {
+        $db->transCommit();
+
+        if ($daysLate === 0) {
             deleteLoansQRCode($loan['qr_code']);
-            if (!$this->loanModel->update($loan['id'], [
-                'return_date' => $date->toDateTimeString(),
-                'qr_code' => null
-            ])) {
-                session()->setFlashdata(['msg' => 'Update failed', 'error' => true]);
-                return redirect()->to('admin/returns/new?loan-uid=' . $loan['uid']);
-            }
         }
 
         session()->setFlashdata(['msg' => 'Success', 'error' => false]);
@@ -286,17 +290,13 @@ class ReturnsController extends ResourceController
      */
     public function delete($uid = null)
     {
-        $loans = $this->loanModel
+        $loan = $this->loanModel
             ->select('members.*, books.*, loans.*')
             ->join('members', 'loans.member_id = members.id', 'LEFT')
             ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->where('loans.uid', $uid)->findAll();
-
-        $loans = array_filter($loans, function ($loan) {
-            return $loan['deleted_at'] == null && $loan['return_date'] != null;
-        });
-
-        $loan = $loans[0];
+            ->where('loans.uid', $uid)
+            ->where('loans.return_date IS NOT NULL')
+            ->first();
 
         if (empty($loan)) {
             throw new PageNotFoundException('Loan not found');
@@ -323,12 +323,7 @@ class ReturnsController extends ResourceController
             return redirect()->to('admin/returns/' . $loan['uid']);
         }
 
-        $isLate = Time::parse($loan['return_date'])->isAfter(Time::parse($loan['due_date']));
-
-        if ($isLate) {
-            $fine = $this->fineModel->where('loan_id', $loan['id'])->first();
-            if (!empty($fine)) $this->fineModel->delete($fine['id']);
-        }
+        $this->fineModel->where('loan_id', $loan['id'])->delete();
 
         session()->setFlashdata(['msg' => 'Success', 'error' => false]);
         return redirect()->to('admin/returns');
