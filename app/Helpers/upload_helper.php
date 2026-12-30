@@ -31,17 +31,6 @@ function deleteBookCover(string|null $coverImageFileName)
     }
 }
 
-/**
- * upload new image, delete the old one, then returns new filename
- * */
-function updateBookCover(\CodeIgniter\HTTP\Files\UploadedFile|null $newCoverImage, string|null $formerCoverImageFileName)
-{
-    $newCoverImageFileName = uploadBookCover($newCoverImage);
-    deleteBookCover($formerCoverImageFileName);
-
-    return $newCoverImageFileName;
-}
-
 function deleteMembersQRCode(string|null $filename): bool
 {
     $filePath = MEMBERS_QR_CODE_PATH . $filename;

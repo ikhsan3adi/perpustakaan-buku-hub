@@ -3,7 +3,6 @@
 namespace App\Controllers\Books;
 
 use App\Models\BookModel;
-use App\Models\BookStockModel;
 use App\Models\CategoryModel;
 use App\Models\LoanModel;
 use App\Models\RackModel;
@@ -15,7 +14,6 @@ class BooksController extends ResourceController
     protected BookModel $bookModel;
     protected CategoryModel $categoryModel;
     protected RackModel $rackModel;
-    protected BookStockModel $bookStockModel;
     protected LoanModel $loanModel;
 
     public function __construct()
@@ -23,7 +21,6 @@ class BooksController extends ResourceController
         $this->bookModel = new BookModel;
         $this->categoryModel = new CategoryModel;
         $this->rackModel = new RackModel;
-        $this->bookStockModel = new BookStockModel;
         $this->loanModel = new LoanModel;
 
         helper('upload');
@@ -38,28 +35,10 @@ class BooksController extends ResourceController
     {
         $itemPerPage = 20;
 
-        if ($this->request->getGet('search')) {
-            $keyword = $this->request->getGet('search');
-            $books = $this->bookModel
-                ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')
-                ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-                ->join('categories', 'books.category_id = categories.id', 'LEFT')
-                ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-                ->groupStart()
-                ->like('title', $keyword, insensitiveSearch: true)
-                ->orLike('slug', $keyword, insensitiveSearch: true)
-                ->orLike('author', $keyword, insensitiveSearch: true)
-                ->orLike('publisher', $keyword, insensitiveSearch: true)
-                ->groupEnd()
-                ->paginate($itemPerPage, 'books');
-        } else {
-            $books = $this->bookModel
-                ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')
-                ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-                ->join('categories', 'books.category_id = categories.id', 'LEFT')
-                ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-                ->paginate($itemPerPage, 'books');
-        }
+        $books = $this->bookModel
+            ->withDetails()
+            ->search($this->request->getGet('search'))
+            ->paginate($itemPerPage, 'books');
 
         $data = [
             'books'         => $books,
@@ -80,10 +59,7 @@ class BooksController extends ResourceController
     public function show($slug = null)
     {
         $book = $this->bookModel
-            ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')
-            ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-            ->join('categories', 'books.category_id = categories.id', 'LEFT')
-            ->join('racks', 'books.rack_id = racks.id', 'LEFT')
+            ->withDetails()
             ->where('slug', $slug)->first();
 
         if (empty($book)) {
@@ -160,7 +136,7 @@ class BooksController extends ResourceController
 
         $slug = url_title($this->request->getVar('title') . ' ' . rand(0, 1000), '-', true);
 
-        if (!$this->bookModel->save([
+        if (!$this->bookModel->saveWithStock([
             'slug' => $slug,
             'title' => $this->request->getVar('title'),
             'author' => $this->request->getVar('author'),
@@ -170,10 +146,9 @@ class BooksController extends ResourceController
             'rack_id' => $this->request->getVar('rack'),
             'category_id' => $this->request->getVar('category'),
             'book_cover' => $coverImageFileName ?? null,
-        ]) || !$this->bookStockModel->save([
-            'book_id' => $this->bookModel->getInsertID(),
-            'quantity' => $this->request->getVar('stock')
-        ])) {
+        ], (int) $this->request->getVar('stock'))) {
+            deleteBookCover($coverImageFileName ?? null);
+
             $categories = $this->categoryModel->findAll();
             $racks = $this->rackModel->findAll();
 
@@ -200,8 +175,7 @@ class BooksController extends ResourceController
     public function edit($slug = null)
     {
         $book = $this->bookModel
-            ->select('books.*, book_stock.quantity')
-            ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
+            ->withDetails()
             ->where('slug', $slug)->first();
 
         if (empty($book)) {
@@ -262,24 +236,16 @@ class BooksController extends ResourceController
             return view('books/edit', $data);
         }
 
-        $bookStock = $this->bookStockModel->where('book_id', $book['id'])->first();
-
         $coverImage = $this->request->getFile('cover');
 
-        if ($coverImage->getError() == 4) {
-            $coverImageFileName = $book['book_cover'];
-        } else {
-            $coverImageFileName = updateBookCover(
-                newCoverImage: $coverImage,
-                formerCoverImageFileName: $book['book_cover']
-            );
-        }
+        $isCoverChanged = $coverImage->getError() != 4;
+        $coverImageFileName = $isCoverChanged ? uploadBookCover($coverImage) : $book['book_cover'];
 
         $slug = $this->request->getVar('title') != $book['title']
             ? url_title($this->request->getVar('title') . ' ' . rand(0, 1000), '-', true)
             : $book['slug'];
 
-        if (!$this->bookModel->save([
+        if (!$this->bookModel->saveWithStock([
             'id'  => $book['id'],
             'slug' => $slug,
             'title' => $this->request->getVar('title'),
@@ -290,11 +256,11 @@ class BooksController extends ResourceController
             'rack_id' => $this->request->getVar('rack'),
             'category_id' => $this->request->getVar('category'),
             'book_cover' => $coverImageFileName ?? null,
-        ]) || !$this->bookStockModel->save([
-            'id' => $bookStock['id'],
-            'book_id' => $book['id'],
-            'quantity' => $this->request->getVar('stock')
-        ])) {
+        ], (int) $this->request->getVar('stock'))) {
+            if ($isCoverChanged) {
+                deleteBookCover($coverImageFileName);
+            }
+
             $categories = $this->categoryModel->findAll();
             $racks = $this->rackModel->findAll();
 
@@ -308,6 +274,11 @@ class BooksController extends ResourceController
 
             session()->setFlashdata(['msg' => 'Update failed']);
             return view('books/edit', $data);
+        }
+
+        // Sampul lama baru dihapus setelah data tersimpan.
+        if ($isCoverChanged) {
+            deleteBookCover($book['book_cover']);
         }
 
         session()->setFlashdata(['msg' => 'Update book successful']);
@@ -332,9 +303,7 @@ class BooksController extends ResourceController
             return redirect()->back();
         }
 
-        $bookStock = $this->bookStockModel->where('book_id', $book['id'])->first();
-
-        if (!$this->bookModel->delete($book['id']) || !$this->bookStockModel->delete($bookStock['id'])) {
+        if (!$this->bookModel->deleteWithStock($book['id'])) {
             session()->setFlashdata(['msg' => 'Failed to delete book', 'error' => true]);
             return redirect()->back();
         }

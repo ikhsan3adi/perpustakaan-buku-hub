@@ -48,4 +48,18 @@ class MemberModel extends Model
     protected $afterFind      = [];
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
+
+    public function search(?string $keyword): static
+    {
+        if ($keyword !== null && $keyword !== '') {
+            $this->groupStart()
+                ->like('first_name', $keyword, insensitiveSearch: true)
+                ->orLike('last_name', $keyword, insensitiveSearch: true)
+                ->orLike('email', $keyword, insensitiveSearch: true)
+                ->orWhere('uid', $keyword)
+                ->groupEnd();
+        }
+
+        return $this;
+    }
 }

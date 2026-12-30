@@ -29,13 +29,7 @@ class CategoriesController extends ResourceController
 
         $categories = $this->categoryModel->paginate($itemPerPage, 'categories');
 
-        $bookCountInCategories = [];
-
-        foreach ($categories as $category) {
-            array_push($bookCountInCategories, $this->bookModel
-                ->where('category_id', $category['id'])
-                ->countAllResults());
-        }
+        $bookCountInCategories = $this->bookModel->countsBy('category_id', array_column($categories, 'id'));
 
         $data = [
             'categories'        => $categories,
@@ -64,10 +58,7 @@ class CategoriesController extends ResourceController
         $itemPerPage = 20;
 
         $books = $this->bookModel
-            ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')
-            ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-            ->join('categories', 'books.category_id = categories.id', 'LEFT')
-            ->join('racks', 'books.rack_id = racks.id', 'LEFT')
+            ->withDetails()
             ->where('category_id', $id)
             ->paginate($itemPerPage, 'books');
 

@@ -40,25 +40,13 @@ class ReturnsController extends ResourceController
 
         $keyword = $this->request->getGet('search');
 
-        $this->loanModel
-            ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, loans.*')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->join('fines', 'fines.loan_id = loans.id AND fines.deleted_at IS NULL', 'LEFT', false)
-            ->where('loans.deleted_at', null)
-            ->where('loans.return_date IS NOT NULL');
-
-        if ($keyword) {
-            $this->loanModel->groupStart()
-                ->like('first_name', $keyword, insensitiveSearch: true)
-                ->orLike('last_name', $keyword, insensitiveSearch: true)
-                ->orLike('email', $keyword, insensitiveSearch: true)
-                ->orLike('title', $keyword, insensitiveSearch: true)
-                ->orLike('slug', $keyword, insensitiveSearch: true)
-                ->groupEnd();
-        }
-
-        $loans = $this->loanModel->orderBy('loans.id')->paginate($itemPerPage, 'returns');
+        $loans = $this->loanModel
+            ->withMemberAndBook()
+            ->withFine()
+            ->returned()
+            ->search($keyword)
+            ->orderBy('loans.id')
+            ->paginate($itemPerPage, 'returns');
 
         $data = [
             'loans'         => $loans,
@@ -79,15 +67,11 @@ class ReturnsController extends ResourceController
     public function show($uid = null)
     {
         $loan = $this->loanModel
-            ->select('members.*, members.uid as member_uid, books.*, fines.*, fines.id as fine_id, loans.*, loans.qr_code as loan_qr_code, book_stock.quantity as book_stock, racks.name as rack, categories.name as category')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-            ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-            ->join('categories', 'books.category_id = categories.id', 'LEFT')
-            ->join('fines', 'fines.loan_id = loans.id AND fines.deleted_at IS NULL', 'LEFT', false)
+            ->withMemberAndBook()
+            ->withBookDetails()
+            ->withFine()
+            ->returned()
             ->where('loans.uid', $uid)
-            ->where("return_date IS NOT NULL")
             ->first();
 
         if (empty($loan)) {
@@ -95,29 +79,12 @@ class ReturnsController extends ResourceController
         }
 
         if ($this->request->getGet('update-qr-code')) {
-            $qrGenerator = new QRGenerator();
-            $qrCodeLabel = substr($loan['first_name'] . ($loan['last_name'] ? " {$loan['last_name']}" : ''), 0, 12) . '_' . substr($loan['title'], 0, 12);
-            $qrCode = $qrGenerator->generateQRCode(
-                $loan['uid'],
-                labelText: $qrCodeLabel,
-                dir: LOANS_QR_CODE_PATH,
-                filename: $qrCodeLabel
-            );
+            $qrCode = (new QRGenerator())->generateForLoan($loan['uid'], $loan, $loan['title']);
 
             // delete former qr code
             deleteLoansQRCode($loan['qr_code']);
 
             $this->loanModel->update($loan['id'], ['qr_code' => $qrCode]);
-
-            $loan = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, loans.*, loans.qr_code as loan_qr_code, book_stock.quantity as book_stock, racks.name as rack, categories.name as category')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-                ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-                ->join('categories', 'books.category_id = categories.id', 'LEFT')
-                ->where('loans.uid', $uid)
-                ->first();
 
             return redirect()->to("admin/returns/{$loan['uid']}");
         }
@@ -136,23 +103,7 @@ class ReturnsController extends ResourceController
 
             if (empty($param)) return;
 
-            $loans = $this->loanModel
-                ->select('members.*, books.*, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->like('first_name', $param, insensitiveSearch: true)
-                ->orLike('last_name', $param, insensitiveSearch: true)
-                ->orLike('email', $param, insensitiveSearch: true)
-                ->orLike('title', $param, insensitiveSearch: true)
-                ->orLike('author', $param, insensitiveSearch: true)
-                ->orLike('publisher', $param, insensitiveSearch: true)
-                ->orWhere('loans.uid', $param)
-                ->orWhere('members.uid', $param)
-                ->findAll();
-
-            $loans = array_filter($loans, function ($loan) {
-                return $loan['deleted_at'] == null && $loan['return_date'] == null;
-            });
+            $loans = $this->loanModel->withMemberAndBook()->active()->search($param)->findAll();
 
             if (empty($loans)) {
                 return view('returns/loan', ['msg' => 'Loan not found']);
@@ -178,25 +129,20 @@ class ReturnsController extends ResourceController
             return redirect()->to('admin/returns/new/search');
         }
 
-        $loans = $this->loanModel
-            ->select('members.*, books.*, categories.name as category, loans.*')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->join('categories', 'books.category_id = categories.id', 'LEFT')
+        $loan = $this->loanModel
+            ->withMemberAndBook()
+            ->withBookDetails()
+            ->active()
             ->where('loans.uid', $loanUid)
-            ->findAll();
-
-        $loan = array_filter($loans, function ($l) {
-            return $l['deleted_at'] == null && $l['return_date'] == null;
-        });
+            ->first();
 
         if (empty($loan)) {
             throw new PageNotFoundException('Loan not found');
         }
 
         $data = [
-            'loan'       => $loan[array_key_first($loan)],
-            'validation' => $validation ?? \Config\Services::validation()
+            'loan'       => $loan,
+            'validation' => \Config\Services::validation()
         ];
 
         return view('returns/create', $data);
@@ -249,6 +195,7 @@ class ReturnsController extends ResourceController
 
         if (!$isSaved || $db->transStatus() === false) {
             $db->transRollback();
+            $db->resetTransStatus();
             session()->setFlashdata(['msg' => 'Update failed', 'error' => true]);
             return redirect()->to('admin/returns/new?loan-uid=' . $loan['uid']);
         }
@@ -291,39 +238,40 @@ class ReturnsController extends ResourceController
     public function delete($uid = null)
     {
         $loan = $this->loanModel
-            ->select('members.*, books.*, loans.*')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
+            ->withMemberAndBook()
+            ->returned()
             ->where('loans.uid', $uid)
-            ->where('loans.return_date IS NOT NULL')
             ->first();
 
         if (empty($loan)) {
             throw new PageNotFoundException('Loan not found');
         }
 
-        $qrGenerator = new QRGenerator();
+        $qrCode = (new QRGenerator())->generateForLoan($loan['uid'], $loan, $loan['title']);
 
-        $qrCodeLabel = substr($loan['first_name'] . ($loan['last_name'] ? " {$loan['last_name']}" : ''), 0, 12) . '_' . substr($loan['title'], 0, 12);
+        $db = $this->loanModel->db;
+        $db->transBegin();
 
-        $qrCode = $qrGenerator->generateQRCode(
-            data: $loan['uid'],
-            labelText: $qrCodeLabel,
-            dir: LOANS_QR_CODE_PATH,
-            filename: $qrCodeLabel
-        );
+        try {
+            $isSaved = $this->loanModel->update($loan['id'], ['return_date' => null, 'qr_code' => $qrCode])
+                && $this->fineModel->where('loan_id', $loan['id'])->delete()
+                && $db->transStatus();
+        } catch (\Throwable $e) {
+            log_message('error', 'Return cancellation failed: ' . $e->getMessage());
+            $isSaved = false;
+        }
 
-        if (!$this->loanModel->update($loan['id'], [
-            'return_date' => null,
-            'qr_code' => $qrCode
-        ])) {
+        if (!$isSaved) {
+            $db->transRollback();
+            $db->resetTransStatus();
             deleteLoansQRCode($qrCode);
 
             session()->setFlashdata(['msg' => 'Update failed', 'error' => true]);
             return redirect()->to('admin/returns/' . $loan['uid']);
         }
 
-        $this->fineModel->where('loan_id', $loan['id'])->delete();
+        $db->transCommit();
+        deleteLoansQRCode($loan['qr_code']);
 
         session()->setFlashdata(['msg' => 'Success', 'error' => false]);
         return redirect()->to('admin/returns');

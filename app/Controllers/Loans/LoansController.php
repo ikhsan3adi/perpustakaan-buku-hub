@@ -37,31 +37,19 @@ class LoansController extends ResourceController
 
         $keyword = $this->request->getGet('search');
 
-        $this->loanModel
-            ->select('members.*, members.uid as member_uid, books.*, loans.*')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->where('loans.deleted_at', null)
-            ->where('loans.return_date', null);
-
-        if ($keyword) {
-            $this->loanModel->groupStart()
-                ->like('first_name', $keyword, insensitiveSearch: true)
-                ->orLike('last_name', $keyword, insensitiveSearch: true)
-                ->orLike('email', $keyword, insensitiveSearch: true)
-                ->orLike('title', $keyword, insensitiveSearch: true)
-                ->orLike('slug', $keyword, insensitiveSearch: true)
-                ->groupEnd();
-        }
-
-        $loans = $this->loanModel->orderBy('loans.id')->paginate($itemPerPage, 'loans');
+        $loans = $this->loanModel
+            ->withMemberAndBook()
+            ->active()
+            ->search($keyword)
+            ->orderBy('loans.id')
+            ->paginate($itemPerPage, 'loans');
 
         $data = [
             'loans'         => $loans,
             'pager'         => $this->loanModel->pager,
             'currentPage'   => $this->request->getVar('page_loans') ?? 1,
             'itemPerPage'   => $itemPerPage,
-            'search'        => $this->request->getGet('search')
+            'search'        => $keyword
         ];
 
         return view('loans/index', $data);
@@ -75,12 +63,8 @@ class LoansController extends ResourceController
     public function show($uid = null)
     {
         $loan = $this->loanModel
-            ->select('members.*, members.uid as member_uid, books.*, loans.*, loans.qr_code as loan_qr_code, book_stock.quantity as book_stock, racks.name as rack, categories.name as category')
-            ->join('members', 'loans.member_id = members.id', 'LEFT')
-            ->join('books', 'loans.book_id = books.id', 'LEFT')
-            ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-            ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-            ->join('categories', 'books.category_id = categories.id', 'LEFT')
+            ->withMemberAndBook()
+            ->withBookDetails()
             ->where('loans.uid', $uid)
             ->first();
 
@@ -89,29 +73,12 @@ class LoansController extends ResourceController
         }
 
         if ($this->request->getGet('update-qr-code') && $loan['return_date'] == null) {
-            $qrGenerator = new QRGenerator();
-            $qrCodeLabel = substr($loan['first_name'] . ($loan['last_name'] ? " {$loan['last_name']}" : ''), 0, 12) . '_' . substr($loan['title'], 0, 12);
-            $qrCode = $qrGenerator->generateQRCode(
-                $loan['uid'],
-                labelText: $qrCodeLabel,
-                dir: LOANS_QR_CODE_PATH,
-                filename: $qrCodeLabel
-            );
+            $qrCode = (new QRGenerator())->generateForLoan($loan['uid'], $loan, $loan['title']);
 
             // delete former qr code
             deleteLoansQRCode($loan['qr_code']);
 
             $this->loanModel->update($loan['id'], ['qr_code' => $qrCode]);
-
-            $loan = $this->loanModel
-                ->select('members.*, members.uid as member_uid, books.*, loans.*, loans.qr_code as loan_qr_code, book_stock.quantity as book_stock, racks.name as rack, categories.name as category')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-                ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-                ->join('categories', 'books.category_id = categories.id', 'LEFT')
-                ->where('loans.uid', $uid)
-                ->first();
 
             return redirect()->to("admin/loans/{$loan['uid']}");
         }
@@ -130,16 +97,7 @@ class LoansController extends ResourceController
 
             if (empty($param)) return;
 
-            $members = $this->memberModel
-                ->like('first_name', $param, insensitiveSearch: true)
-                ->orLike('last_name', $param, insensitiveSearch: true)
-                ->orLike('email', $param, insensitiveSearch: true)
-                ->orWhere('uid', $param)
-                ->findAll();
-
-            $members = array_filter($members, function ($member) {
-                return $member['deleted_at'] == null;
-            });
+            $members = $this->memberModel->search($param)->findAll();
 
             if (empty($members)) {
                 return view('loans/member', ['msg' => 'Member not found']);
@@ -163,31 +121,13 @@ class LoansController extends ResourceController
                 return view('loans/book', ['msg' => 'Member UID is empty']);
             }
 
-            $books = $this->bookModel
-                ->select('books.*, book_stock.quantity, categories.name as category, racks.name as rack, racks.floor')
-                ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-                ->join('categories', 'books.category_id = categories.id', 'LEFT')
-                ->join('racks', 'books.rack_id = racks.id', 'LEFT')
-                ->like('title', $param, insensitiveSearch: true)
-                ->orLike('slug', $param, insensitiveSearch: true)
-                ->orLike('author', $param, insensitiveSearch: true)
-                ->orLike('publisher', $param, insensitiveSearch: true)
-                ->orWhere('isbn', $param)
-                ->findAll();
-
-            $books = array_filter($books, function ($book) {
-                return $book['deleted_at'] == null;
-            });
+            $books = $this->bookModel->withDetails()->search($param)->findAll();
 
             if (empty($books)) {
                 return view('loans/book', ['msg' => 'Book not found']);
             }
 
-            $books = array_map(function ($book) {
-                $newBook = $book;
-                $newBook['stock'] = $this->getRemainingBookStocks($book);
-                return $newBook;
-            }, $books);
+            $books = $this->addRemainingStock($books);
 
             return view('loans/book', ['books' => $books, 'memberUid' => $memberUid]);
         }
@@ -209,9 +149,15 @@ class LoansController extends ResourceController
         return view('loans/search_book', ['member' => $member]);
     }
 
-    protected function getRemainingBookStocks($book)
+    protected function addRemainingStock(array $books): array
     {
-        return (int) $book['quantity'] - $this->loanModel->borrowedQuantity($book['id']);
+        $borrowed = $this->loanModel->borrowedQuantities(array_column($books, 'id'));
+
+        return array_map(static function ($book) use ($borrowed) {
+            $book['stock'] = (int) $book['quantity'] - ($borrowed[$book['id']] ?? 0);
+
+            return $book;
+        }, $books);
     }
 
     /**
@@ -229,25 +175,15 @@ class LoansController extends ResourceController
             ->where('uid', $this->request->getVar('member_uid'))
             ->first();
 
-        $books = [];
-
         $bookSlugs = $this->request->getVar('slugs');
 
         if (empty($bookSlugs)) {
             return redirect()->back();
         }
 
-        foreach ($bookSlugs as $slug) {
-            $book = $this->bookModel
-                ->select('books.*, book_stock.quantity')
-                ->join('book_stock', 'books.id = book_stock.book_id', 'LEFT')
-                ->where('books.slug', $slug)->first();
-
-            if (!empty($book)) {
-                $book['stock'] = $this->getRemainingBookStocks($book);
-                array_push($books, $book);
-            }
-        }
+        $books = $this->addRemainingStock(
+            $this->bookModel->withDetails()->whereIn('books.slug', $bookSlugs)->findAll()
+        );
 
         $data = [
             'books'      => $books,
@@ -334,6 +270,7 @@ class LoansController extends ResourceController
 
             if (!$isStockEnough) {
                 $db->transRollback();
+                $db->resetTransStatus();
                 return $this->new($validator, $this->request->getVar());
             }
 
@@ -342,14 +279,7 @@ class LoansController extends ResourceController
             foreach ($books as $slug => $book) {
                 $loanUid = bin2hex(random_bytes(20));
 
-                $qrCodeLabel = substr($member['first_name'] . ($member['last_name'] ? " {$member['last_name']}" : ''), 0, 12) . '_' . substr($book['title'], 0, 12);
-
-                $qrCode = $qrGenerator->generateQRCode(
-                    data: $loanUid,
-                    labelText: $qrCodeLabel,
-                    dir: LOANS_QR_CODE_PATH,
-                    filename: $qrCodeLabel
-                );
+                $qrCode = $qrGenerator->generateForLoan($loanUid, $member, $book['title']);
                 $qrCodes[] = $qrCode;
 
                 $newLoanIds[] = $this->loanModel->insert([
@@ -370,6 +300,7 @@ class LoansController extends ResourceController
             $db->transCommit();
         } catch (\Throwable $e) {
             $db->transRollback();
+            $db->resetTransStatus();
             array_map('deleteLoansQRCode', $qrCodes);
             log_message('error', 'Loan creation failed: ' . $e->getMessage());
 
@@ -377,12 +308,7 @@ class LoansController extends ResourceController
             return redirect()->to('admin/loans/new/members/search');
         }
 
-        $newLoans = array_map(function ($id) {
-            return $this->loanModel->select('members.*, members.uid as member_uid, books.*, loans.*')
-                ->join('members', 'loans.member_id = members.id', 'LEFT')
-                ->join('books', 'loans.book_id = books.id', 'LEFT')
-                ->where('loans.id', $id)->first();
-        }, $newLoanIds);
+        $newLoans = $this->loanModel->withMemberAndBook()->whereIn('loans.id', $newLoanIds)->findAll();
 
         return view('loans/result', [
             'newLoans'  => $newLoans

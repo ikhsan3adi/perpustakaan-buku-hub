@@ -39,18 +39,9 @@ class MembersController extends ResourceController
     {
         $itemPerPage = 20;
 
-        if ($this->request->getGet('search')) {
-            $keyword = $this->request->getGet('search');
-            $members = $this->memberModel
-                ->groupStart()
-                ->like('first_name', $keyword, insensitiveSearch: true)
-                ->orLike('last_name', $keyword, insensitiveSearch: true)
-                ->orLike('email', $keyword, insensitiveSearch: true)
-                ->groupEnd()
-                ->paginate($itemPerPage, 'members');
-        } else {
-            $members = $this->memberModel->paginate($itemPerPage, 'members');
-        }
+        $members = $this->memberModel
+            ->search($this->request->getGet('search'))
+            ->paginate($itemPerPage, 'members');
 
         $data = [
             'members'           => $members,
@@ -87,53 +78,18 @@ class MembersController extends ResourceController
             ->countAllResults();
 
         $fines = $this->loanModel
-            ->select('loans.id, fines.amount_paid, fines.fine_amount, fines.paid_at')
-            ->join('fines', 'loans.id = fines.loan_id AND fines.deleted_at IS NULL', 'LEFT', false)
-            ->where('member_id', $member['id'])->findAll();
+            ->select('SUM(fines.amount_paid) AS paid, SUM(GREATEST(CAST(fines.fine_amount AS SIGNED) - COALESCE(fines.amount_paid, 0), 0)) AS unpaid', false)
+            ->join('fines', 'fines.loan_id = loans.id AND fines.deleted_at IS NULL', 'INNER', false)
+            ->where('member_id', $member['id'])
+            ->get()->getRowArray();
 
-        $totakBooksLent = empty($loans) ? 0 : array_reduce(
-            array_map(function ($loan) {
-                return $loan['quantity'];
-            }, $loans),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
+        $totalBooksLent = array_sum(array_column($loans, 'quantity'));
 
-        $lateLoans = array_filter($loans, function ($loan) {
-            return LoanModel::daysLate($loan['due_date']) > 0;
-        });
-
-        $totalFines = array_reduce(
-            array_map(function ($fine) {
-                return $fine['fine_amount'];
-            }, $fines),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-
-        $paidFines = array_reduce(
-            array_map(function ($fine) {
-                return $fine['amount_paid'];
-            }, $fines),
-            function ($carry, $item) {
-                return ($carry + $item);
-            }
-        );
-
-        $unpaidFines = $totalFines - $paidFines;
+        $lateLoans = array_filter($loans, static fn ($loan) => LoanModel::daysLate($loan['due_date']) > 0);
 
         // Create qr code if not exist
         if (!file_exists(MEMBERS_QR_CODE_PATH . $member['qr_code']) || empty($member['qr_code'])) {
-            $qrGenerator = new QRGenerator();
-            $qrCodeLabel = $member['first_name'] . ($member['last_name'] ? ' ' . $member['last_name'] : '');
-            $qrCode = $qrGenerator->generateQRCode(
-                $member['uid'],
-                labelText: $qrCodeLabel,
-                dir: MEMBERS_QR_CODE_PATH,
-                filename: $qrCodeLabel
-            );
+            $qrCode = (new QRGenerator())->generateForMember($member);
 
             $this->memberModel->update($member['id'], ['qr_code' => $qrCode]);
             $member = $this->memberModel->where('uid', $uid)->first();
@@ -141,12 +97,12 @@ class MembersController extends ResourceController
 
         $data = [
             'member'            => $member,
-            'totalBooksLent'    => $totakBooksLent,
+            'totalBooksLent'    => $totalBooksLent,
             'loanCount'         => count($loans),
             'returnCount'       => $returnCount,
             'lateCount'         => count($lateLoans),
-            'unpaidFines'       => $unpaidFines,
-            'paidFines'         => $paidFines,
+            'unpaidFines'       => (int) $fines['unpaid'],
+            'paidFines'         => (int) $fines['paid'],
         ];
 
         return view('members/show', $data);
@@ -196,16 +152,11 @@ class MembersController extends ResourceController
                 . md5($this->request->getVar('gender'))
         );
 
-        $qrGenerator = new QRGenerator();
-        $qrCodeLabel = $this->request->getVar('first_name')
-            . ($this->request->getVar('last_name')
-                ? ' ' . $this->request->getVar('last_name') : '');
-        $qrCode = $qrGenerator->generateQRCode(
-            data: $uid,
-            labelText: $qrCodeLabel,
-            dir: MEMBERS_QR_CODE_PATH,
-            filename: $qrCodeLabel
-        );
+        $qrCode = (new QRGenerator())->generateForMember([
+            'uid'        => $uid,
+            'first_name' => $this->request->getVar('first_name'),
+            'last_name'  => $this->request->getVar('last_name'),
+        ]);
 
         if (!$this->memberModel->save([
             'uid'           => $uid,
@@ -291,14 +242,11 @@ class MembersController extends ResourceController
         $qrCode = $member['qr_code'];
 
         if ($isNameChanged) {
-            $qrGenerator = new QRGenerator();
-            $qrCodeLabel = $firstName . ($lastName ? ' ' . $lastName : '');
-            $qrCode = $qrGenerator->generateQRCode(
-                $member['uid'],
-                labelText: $qrCodeLabel,
-                dir: MEMBERS_QR_CODE_PATH,
-                filename: $qrCodeLabel
-            );
+            $qrCode = (new QRGenerator())->generateForMember([
+                'uid'        => $member['uid'],
+                'first_name' => $firstName,
+                'last_name'  => $lastName,
+            ]);
         }
 
         if (!$this->memberModel->save([
