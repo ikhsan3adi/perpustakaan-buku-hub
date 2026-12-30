@@ -34,7 +34,8 @@ $routes->set404Override();
 $routes->get('/', 'Home::index');
 $routes->get('/book', 'Home::book');
 
-service('auth')->routes($routes);
+// Registrasi publik ditutup: akun admin hanya dibuat superadmin via admin/users/new.
+service('auth')->routes($routes, ['except' => ['register']]);
 
 $routes->group('admin', ['filter' => 'session'], static function (RouteCollection $routes) {
     $routes->get('/', 'Dashboard\DashboardController');

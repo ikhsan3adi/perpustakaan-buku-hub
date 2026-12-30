@@ -88,15 +88,15 @@ if (auth()->user()->inGroup('superadmin') ?? false) {
           <?php if (gettype($nav) === 'string') : ?>
             <li class="nav-small-cap">
               <i class="ti ti-dots nav-small-cap-icon fs-4"></i>
-              <span class="hide-menu"><?= $nav; ?></span>
+              <span class="hide-menu"><?= esc($nav); ?></span>
             </li>
           <?php else : ?>
             <li class="sidebar-item">
               <a class="sidebar-link" href="<?= base_url($nav['link']) ?>" aria-expanded="false">
                 <span>
-                  <i class="<?= $nav['icon']; ?>"></i>
+                  <i class="<?= esc($nav['icon']); ?>"></i>
                 </span>
-                <span class="hide-menu"><?= $nav['name']; ?></span>
+                <span class="hide-menu"><?= esc($nav['name']); ?></span>
               </a>
             </li>
           <?php endif; ?>

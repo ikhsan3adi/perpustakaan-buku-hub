@@ -13,7 +13,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -26,9 +26,9 @@
       <?= csrf_field(); ?>
       <div class="my-3">
         <label for="category" class="form-label">Nama kategori</label>
-        <input type="text" class="form-control <?php if ($validation->hasError('category')) : ?>is-invalid<?php endif ?>" id="category" name="category" value="<?= $oldInput['category'] ?? ''; ?>" required>
+        <input type="text" class="form-control <?php if ($validation->hasError('category')) : ?>is-invalid<?php endif ?>" id="category" name="category" value="<?= esc($oldInput['category'] ?? ''); ?>" required>
         <div class="invalid-feedback">
-          <?= $validation->getError('category'); ?>
+          <?= esc($validation->getError('category')); ?>
         </div>
       </div>
       <button type="submit" class="btn btn-primary">Simpan</button>

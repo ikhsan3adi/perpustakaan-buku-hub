@@ -8,7 +8,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -48,21 +48,21 @@
             <tr>
               <th scope="row"><?= $i++; ?></th>
               <td>
-                <b><?= $userAttributes['username']; ?></b>
+                <b><?= esc($userAttributes['username']); ?></b>
               </td>
               <td>
-                <b><?= $userIdentities['secret']; ?></b>
+                <b><?= esc($userIdentities['secret']); ?></b>
               </td>
               <td>
-                <?= $userAttributes['created_at']; ?>
+                <?= esc($userAttributes['created_at']); ?>
               </td>
               <td class="text-center">
                 <?php if ($userGroup === 'superadmin') : ?>
-                  <span class="badge bg-success rounded-3 fw-semibold text-black"><?= $userGroup; ?></span>
+                  <span class="badge bg-success rounded-3 fw-semibold text-black"><?= esc($userGroup); ?></span>
                 <?php elseif ($userGroup === 'admin') : ?>
-                  <span class="badge bg-primary rounded-3 fw-semibold"><?= $userGroup; ?></span>
+                  <span class="badge bg-primary rounded-3 fw-semibold"><?= esc($userGroup); ?></span>
                 <?php else : ?>
-                  <span class="badge bg-black rounded-3 fw-semibold"><?= $userGroup; ?></span>
+                  <span class="badge bg-black rounded-3 fw-semibold"><?= esc($userGroup); ?></span>
                 <?php endif; ?>
               </td>
               <td>

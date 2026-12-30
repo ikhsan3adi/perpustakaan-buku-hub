@@ -17,7 +17,7 @@ use CodeIgniter\I18n\Time;
 if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -49,17 +49,17 @@ if (session()->getFlashdata('msg')) : ?>
               <td>
                 <a href="<?= base_url("admin/members/{$loan['member_uid']}"); ?>" class="text-primary-emphasis text-decoration-underline">
                   <p>
-                    <b><?= "{$loan['first_name']} {$loan['last_name']}"; ?></b>
+                    <b><?= esc("{$loan['first_name']} {$loan['last_name']}"); ?></b>
                   </p>
                 </a>
               </td>
               <td>
                 <a href="<?= base_url("admin/books/{$loan['slug']}"); ?>">
-                  <p class="text-primary-emphasis text-decoration-underline"><b><?= "{$loan['title']} ({$loan['year']})"; ?></b></p>
-                  <p class="text-body"><?= "Author: {$loan['author']}"; ?></p>
+                  <p class="text-primary-emphasis text-decoration-underline"><b><?= esc("{$loan['title']} ({$loan['year']})"); ?></b></p>
+                  <p class="text-body"><?= esc("Author: {$loan['author']}"); ?></p>
                 </a>
               </td>
-              <td class="text-center"><b><?= $loan['quantity']; ?></b></td>
+              <td class="text-center"><b><?= esc($loan['quantity']); ?></b></td>
               <td><b><?= Time::parse($loan['loan_date'])->toLocalizedString('d/M/y'); ?></b></td>
               <td>
                 <b><?= Time::parse($loan['due_date'])->toLocalizedString('d/M/y'); ?></b>

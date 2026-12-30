@@ -48,18 +48,18 @@
             <div class="message-body">
               <div class="mx-3 mt-2">
                 <h5>Profil</h5>
-                <span>username: <b><?= auth()->user()->username; ?></b></span><br>
-                <span>email: <b><?= auth()->user()->email; ?></b></span><br>
+                <span>username: <b><?= esc(auth()->user()->username); ?></b></span><br>
+                <span>email: <b><?= esc(auth()->user()->email); ?></b></span><br>
                 <span>level: </span>
                 <?php
                 $userGroup = auth()->user()->getGroups()[0];
                 ?>
                 <?php if ($userGroup === 'superadmin') : ?>
-                  <span class="badge bg-success rounded-3 fw-semibold text-black"><?= $userGroup; ?></span>
+                  <span class="badge bg-success rounded-3 fw-semibold text-black"><?= esc($userGroup); ?></span>
                 <?php elseif ($userGroup === 'admin') : ?>
-                  <span class="badge bg-primary rounded-3 fw-semibold"><?= $userGroup; ?></span>
+                  <span class="badge bg-primary rounded-3 fw-semibold"><?= esc($userGroup); ?></span>
                 <?php else : ?>
-                  <span class="badge bg-black rounded-3 fw-semibold"><?= $userGroup; ?></span>
+                  <span class="badge bg-black rounded-3 fw-semibold"><?= esc($userGroup); ?></span>
                 <?php endif; ?>
               </div>
               <a href="<?= base_url('logout'); ?>" class="btn btn-outline-primary mx-3 mt-2 d-block">Logout</a>

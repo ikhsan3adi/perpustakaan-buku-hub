@@ -27,7 +27,7 @@ $returnDate = Time::parse($loan['return_date'], locale: 'id');
 if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -36,7 +36,7 @@ if (session()->getFlashdata('msg')) : ?>
   <div class="card-body">
     <div class="d-flex justify-content-between mb-4">
       <div>
-        <a href="<?= previous_url() ?>" class="btn btn-outline-primary">
+        <a href="<?= esc(previous_url()) ?>" class="btn btn-outline-primary">
           <i class="ti ti-arrow-left"></i>
           Kembali
         </a>
@@ -77,25 +77,25 @@ if (session()->getFlashdata('msg')) : ?>
               <?php if (is_array($value)) : ?>
                 <tr>
                   <td>
-                    <h5><b><?= $key; ?></b></h5>
+                    <h5><b><?= esc($key); ?></b></h5>
                   </td>
                   <td style="width:15px" class="text-center">
                     <h5><b>:</b></h5>
                   </td>
                   <td>
-                    <h5><b><?= $value[0]; ?></b></h5>
+                    <h5><b><?= esc($value[0]); ?></b></h5>
                   </td>
                 </tr>
               <?php else : ?>
                 <tr>
                   <td>
-                    <h5><?= $key; ?></h5>
+                    <h5><?= esc($key); ?></h5>
                   </td>
                   <td class="text-center">
                     <h5>:</h5>
                   </td>
                   <td>
-                    <h5><?= $value; ?></h5>
+                    <h5><?= esc($value); ?></h5>
                   </td>
                 </tr>
               <?php endif; ?>
@@ -111,25 +111,25 @@ if (session()->getFlashdata('msg')) : ?>
               <?php if (is_array($value)) : ?>
                 <tr>
                   <td>
-                    <h5><b><?= $key; ?></b></h5>
+                    <h5><b><?= esc($key); ?></b></h5>
                   </td>
                   <td style="width:15px" class="text-center">
                     <h5><b>:</b></h5>
                   </td>
                   <td>
-                    <h5><b><?= $value[0]; ?></b></h5>
+                    <h5><b><?= esc($value[0]); ?></b></h5>
                   </td>
                 </tr>
               <?php else : ?>
                 <tr>
                   <td>
-                    <h5><?= $key; ?></h5>
+                    <h5><?= esc($key); ?></h5>
                   </td>
                   <td class="text-center">
                     <h5>:</h5>
                   </td>
                   <td>
-                    <h5><?= $value; ?></h5>
+                    <h5><?= esc($value); ?></h5>
                   </td>
                 </tr>
               <?php endif; ?>
@@ -152,7 +152,7 @@ if (session()->getFlashdata('msg')) : ?>
             </h2>
             <h5>Buku dipinjam: </h5>
             <h4>
-              <?= $loan['quantity']; ?>
+              <?= esc($loan['quantity']); ?>
             </h4>
           </div>
         </div>
@@ -215,9 +215,9 @@ if (session()->getFlashdata('msg')) : ?>
         <h5>
           Terlambat : <?= $returnDate->isAfter($dueDate) ? abs($returnDate->difference($dueDate)->getDays()) . ' Hari' : '-'; ?>
         </h5>
-        <h5>Total denda : Rp<?= $loan['fine_amount'] ?? 0; ?></h5>
-        <h5>Telah dibayar : Rp<?= $loan['amount_paid'] ?? 0; ?></h5>
-        <h5>Sisa bayar : Rp<?= $loan['fine_amount'] - $loan['amount_paid']; ?></h5>
+        <h5>Total denda : Rp<?= esc($loan['fine_amount'] ?? 0); ?></h5>
+        <h5>Telah dibayar : Rp<?= esc($loan['amount_paid'] ?? 0); ?></h5>
+        <h5>Sisa bayar : Rp<?= esc($loan['fine_amount'] - $loan['amount_paid']); ?></h5>
         <h5 class="d-inline">Status : </h5>
         <?php if ($isFinePaid) : ?>
           <span class="badge bg-success rounded-3">
@@ -233,7 +233,7 @@ if (session()->getFlashdata('msg')) : ?>
             Bayar denda
           </a>
         <?php endif; ?>
-        <p class="mt-5" style="line-break: anywhere;">UID : <?= $loan['uid']; ?></p>
+        <p class="mt-5" style="line-break: anywhere;">UID : <?= esc($loan['uid']); ?></p>
         <div id="qr-code" class="m-auto d-flex">
           <?php if (!file_exists(LOANS_QR_CODE_PATH . $loan['qr_code']) || empty($loan['qr_code'])) : ?>
             <div class="m-auto">

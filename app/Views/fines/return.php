@@ -6,7 +6,7 @@ $now = Time::now(locale: 'id');
 
 if (empty($returns)) : ?>
   <h5 class="card-title fw-semibold my-4 text-danger">Pengembalian tidak ditemukan</h5>
-  <p class="text-danger"><?= $msg ?? ''; ?></p>
+  <p class="text-danger"><?= esc($msg ?? ''); ?></p>
 <?php else : ?>
   <h5 class="card-title fw-semibold my-4">Hasil pencarian data pengembalian</h5>
 
@@ -30,25 +30,25 @@ if (empty($returns)) : ?>
           <tr>
             <th scope="row"><?= $i++; ?></th>
             <td>
-              <b><?= $return['first_name'] . ' ' . $return['last_name']; ?></b>
+              <b><?= esc($return['first_name'] . ' ' . $return['last_name']); ?></b>
             </td>
             <td>
-              <p><b><?= "{$return['title']} ({$return['year']})"; ?></b></p>
-              <p class="text-body"><?= "Author: {$return['author']}"; ?></p>
+              <p><b><?= esc("{$return['title']} ({$return['year']})"); ?></b></p>
+              <p class="text-body"><?= esc("Author: {$return['author']}"); ?></p>
             </td>
-            <td class="text-center"><?= $return['quantity']; ?></td>
+            <td class="text-center"><?= esc($return['quantity']); ?></td>
             <td>
               <b><?= Time::parse($return['return_date'])->toLocalizedString('dd/MM/y'); ?></b><br>
               <b><?= Time::parse($return['return_date'])->toLocalizedString('HH:mm:ss'); ?></b>
             </td>
             <td>
-              <h5>Rp<?= $return['amount_paid'] ?? 0; ?></h5>
+              <h5>Rp<?= esc($return['amount_paid'] ?? 0); ?></h5>
               <?php if ($return['amount_paid'] >= $return['fine_amount']) : ?>
                 <span class="badge bg-success rounded-3 fw-semibold">Lunas</span>
               <?php endif; ?>
             </td>
             <td>
-              <h5>Rp<?= $return['fine_amount']; ?></h5>
+              <h5>Rp<?= esc($return['fine_amount']); ?></h5>
             </td>
             <td style="width: 120px;" class="text-center">
               <?php if ($return['amount_paid'] >= $return['fine_amount']) : ?>

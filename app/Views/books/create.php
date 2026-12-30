@@ -13,7 +13,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -38,28 +38,28 @@
             <label for="cover" class="form-label">Gambar sampul buku</label>
             <input class="form-control <?php if ($validation->hasError('cover')) : ?>is-invalid<?php endif ?>" type="file" id="cover" name="cover" onchange="previewImage()">
             <div class="invalid-feedback">
-              <?= $validation->getError('cover'); ?>
+              <?= esc($validation->getError('cover')); ?>
             </div>
           </div>
           <div class="mb-3">
             <label for="title" class="form-label">Judul buku</label>
-            <input type="text" class="form-control <?php if ($validation->hasError('title')) : ?>is-invalid<?php endif ?>" id="title" name="title" value="<?= $oldInput['title'] ?? ''; ?>" required>
+            <input type="text" class="form-control <?php if ($validation->hasError('title')) : ?>is-invalid<?php endif ?>" id="title" name="title" value="<?= esc($oldInput['title'] ?? ''); ?>" required>
             <div class="invalid-feedback">
-              <?= $validation->getError('title'); ?>
+              <?= esc($validation->getError('title')); ?>
             </div>
           </div>
           <div class="mb-3">
             <label for="author" class="form-label">Pengarang</label>
-            <input type="text" class="form-control <?php if ($validation->hasError('author')) : ?>is-invalid<?php endif ?>" id="author" name="author" value="<?= $oldInput['author'] ?? ''; ?>" required>
+            <input type="text" class="form-control <?php if ($validation->hasError('author')) : ?>is-invalid<?php endif ?>" id="author" name="author" value="<?= esc($oldInput['author'] ?? ''); ?>" required>
             <div class="invalid-feedback">
-              <?= $validation->getError('author'); ?>
+              <?= esc($validation->getError('author')); ?>
             </div>
           </div>
           <div class="mb-3">
             <label for="publisher" class="form-label">Penerbit</label>
-            <input type="text" class="form-control <?php if ($validation->hasError('publisher')) : ?>is-invalid<?php endif ?>" id="publisher" name="publisher" value="<?= $oldInput['publisher'] ?? ''; ?>" required>
+            <input type="text" class="form-control <?php if ($validation->hasError('publisher')) : ?>is-invalid<?php endif ?>" id="publisher" name="publisher" value="<?= esc($oldInput['publisher'] ?? ''); ?>" required>
             <div class="invalid-feedback">
-              <?= $validation->getError('publisher'); ?>
+              <?= esc($validation->getError('publisher')); ?>
             </div>
           </div>
         </div>
@@ -67,52 +67,52 @@
       <div class="row">
         <div class="col-12 col-md-6 mb-3">
           <label for="isbn" class="form-label">ISBN</label>
-          <input type="number" class="form-control <?php if ($validation->hasError('isbn')) : ?>is-invalid<?php endif ?>" id="isbn" name="isbn" minlength="10" maxlength="13" aria-describedby="isbnHelp" value="<?= $oldInput['isbn'] ?? ''; ?>" required>
+          <input type="number" class="form-control <?php if ($validation->hasError('isbn')) : ?>is-invalid<?php endif ?>" id="isbn" name="isbn" minlength="10" maxlength="13" aria-describedby="isbnHelp" value="<?= esc($oldInput['isbn'] ?? ''); ?>" required>
           <div id="isbnHelp" class="form-text">
             ISBN must be 10-13 characters long, contain only numbers.
           </div>
           <div class="invalid-feedback">
-            <?= $validation->getError('isbn'); ?>
+            <?= esc($validation->getError('isbn')); ?>
           </div>
         </div>
         <div class="col-12 col-md-6 mb-3">
           <label for="year" class="form-label">Tahun terbit</label>
-          <input type="number" class="form-control <?php if ($validation->hasError('year')) : ?>is-invalid<?php endif ?>" id="year" name="year" minlength="4" maxlength="4" value="<?= $oldInput['year'] ?? ''; ?>" required>
+          <input type="number" class="form-control <?php if ($validation->hasError('year')) : ?>is-invalid<?php endif ?>" id="year" name="year" minlength="4" maxlength="4" value="<?= esc($oldInput['year'] ?? ''); ?>" required>
           <div class="invalid-feedback">
-            <?= $validation->getError('year'); ?>
+            <?= esc($validation->getError('year')); ?>
           </div>
         </div>
       </div>
       <div class="row">
         <div class="col-12 col-md-6 col-lg-4 mb-3">
           <label for="rack" class="form-label">Rak</label>
-          <select class="form-select <?php if ($validation->hasError('rack')) : ?>is-invalid<?php endif ?>" aria-label="Select rack" id="rack" name="rack" value="<?= $oldInput['rack'] ?? ''; ?>" required>
+          <select class="form-select <?php if ($validation->hasError('rack')) : ?>is-invalid<?php endif ?>" aria-label="Select rack" id="rack" name="rack" value="<?= esc($oldInput['rack'] ?? ''); ?>" required>
             <option>--Pilih rak--</option>
             <?php foreach ($racks as $rack) : ?>
-              <option value="<?= $rack['id']; ?>" <?= ($oldInput['rack'] ?? '') == $rack['id'] ? 'selected' : ''; ?>><?= $rack['name']; ?></option>
+              <option value="<?= esc($rack['id']); ?>" <?= ($oldInput['rack'] ?? '') == $rack['id'] ? 'selected' : ''; ?>><?= esc($rack['name']); ?></option>
             <?php endforeach; ?>
           </select>
           <div class="invalid-feedback">
-            <?= $validation->getError('rack'); ?>
+            <?= esc($validation->getError('rack')); ?>
           </div>
         </div>
         <div class="col-12 col-md-6 col-lg-4 mb-3">
           <label for="category" class="form-label">Kategori</label>
-          <select class="form-select <?php if ($validation->hasError('category')) : ?>is-invalid<?php endif ?>" aria-label="Select category" id="category" name="category" value="<?= $oldInput['category'] ?? ''; ?>" required>
+          <select class="form-select <?php if ($validation->hasError('category')) : ?>is-invalid<?php endif ?>" aria-label="Select category" id="category" name="category" value="<?= esc($oldInput['category'] ?? ''); ?>" required>
             <option>--Pilih category--</option>
             <?php foreach ($categories as $category) : ?>
-              <option value="<?= $category['id']; ?>" <?= ($oldInput['category'] ?? '') == $category['id'] ? 'selected' : ''; ?>><?= $category['name']; ?></option>
+              <option value="<?= esc($category['id']); ?>" <?= ($oldInput['category'] ?? '') == $category['id'] ? 'selected' : ''; ?>><?= esc($category['name']); ?></option>
             <?php endforeach; ?>
           </select>
           <div class="invalid-feedback">
-            <?= $validation->getError('category'); ?>
+            <?= esc($validation->getError('category')); ?>
           </div>
         </div>
         <div class="col-12 col-lg-4 mb-3">
           <label for="stock" class="form-label">Jumlah stok buku</label>
-          <input type="number" class="form-control <?php if ($validation->hasError('stock')) : ?>is-invalid<?php endif ?>" id="stock" name="stock" value="<?= $oldInput['stock'] ?? ''; ?>" required>
+          <input type="number" class="form-control <?php if ($validation->hasError('stock')) : ?>is-invalid<?php endif ?>" id="stock" name="stock" value="<?= esc($oldInput['stock'] ?? ''); ?>" required>
           <div class="invalid-feedback">
-            <?= $validation->getError('stock'); ?>
+            <?= esc($validation->getError('stock')); ?>
           </div>
         </div>
       </div>

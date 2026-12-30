@@ -8,7 +8,7 @@
 >
 > ## Fitur
 >
-> - Login, Register & Magic login link (via Email)
+> - Login & Magic login link (via Email)
 > - Dashboard admin
 > - QR Code anggota
 > - QR Code peminjaman
@@ -52,7 +52,7 @@ composer install
 php spark migrate --all
 ```
 
-- Penting ⚠️. Karena belum memiliki akun admin, untuk mengakses halaman admin, anda memerlukan user/akun dengan level `superadmin`. Jalankan perintah berikut untuk membuat akun `superadmin`:
+- Penting ⚠️. Karena belum memiliki akun admin, untuk mengakses halaman admin, anda memerlukan user/akun dengan level `superadmin`. Jalankan perintah berikut untuk membuat akun `superadmin`. Atur `SUPERADMIN_PASSWORD` di `.env` untuk menentukan password-nya; jika kosong, password acak ditampilkan sekali di terminal:
 
 ```shell
 php spark db:seed SuperAdminSeeder
@@ -79,9 +79,8 @@ php spark serve
 - Login dengan kredensial `superadmin` berikut:
 
 ```txt
-username : superadmin
 email    : superadmin@admin.com
-password : superadmin
+password : (nilai SUPERADMIN_PASSWORD, atau password acak dari output seeder)
 ```
 
 ## Menjalankan dengan Docker
@@ -104,9 +103,14 @@ docker compose up -d --build
 3. Buka [http://localhost:8080](http://localhost:8080) dan login dengan kredensial `superadmin`:
 
 ```txt
-username : superadmin
 email    : superadmin@admin.com
-password : superadmin
+password : (lihat di bawah)
+```
+
+Password diambil dari variabel `SUPERADMIN_PASSWORD` di shell atau file `.env`. Jika kosong, password acak dibuat saat pertama kali dijalankan dan bisa dilihat dengan:
+
+```shell
+docker compose logs app | grep "Password superadmin"
 ```
 
 ### Perintah berguna

@@ -1,6 +1,6 @@
 <?php if (empty($members)) : ?>
   <h5 class="card-title fw-semibold my-4 text-danger">Anggota tidak ditemukan</h5>
-  <p class="text-danger"><?= $msg ?? ''; ?></p>
+  <p class="text-danger"><?= esc($msg ?? ''); ?></p>
 <?php else : ?>
   <h5 class="card-title fw-semibold my-4">Hasil pencarian anggota</h5>
   <div class="overflow-x-scroll">
@@ -23,12 +23,12 @@
             <tr>
               <th scope="row"><?= $i++; ?></th>
               <td>
-                <b><?= $member['first_name'] . ' ' . $member['last_name']; ?></b>
+                <b><?= esc($member['first_name'] . ' ' . $member['last_name']); ?></b>
               </td>
-              <td><?= $member['email']; ?></td>
-              <td><?= $member['phone']; ?></td>
-              <td><?= $member['address']; ?></td>
-              <td><?= $member['gender']; ?></td>
+              <td><?= esc($member['email']); ?></td>
+              <td><?= esc($member['phone']); ?></td>
+              <td><?= esc($member['address']); ?></td>
+              <td><?= esc($member['gender']); ?></td>
               <td style="width: 120px;" class="text-center">
                 <a href="<?= base_url("admin/loans/new/books/search?member-uid={$member['uid']}"); ?>" class="btn btn-primary mb-2">
                   <i class="ti ti-check"></i>

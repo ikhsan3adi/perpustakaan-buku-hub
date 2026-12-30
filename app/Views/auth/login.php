@@ -18,22 +18,22 @@
       <h5 class="card-title mb-5"><?= lang('Auth.login') ?></h5>
 
       <?php if (session('error') !== null) : ?>
-        <div class="alert alert-danger" role="alert"><?= session('error') ?></div>
+        <div class="alert alert-danger" role="alert"><?= esc(session('error')) ?></div>
       <?php elseif (session('errors') !== null) : ?>
         <div class="alert alert-danger" role="alert">
           <?php if (is_array(session('errors'))) : ?>
             <?php foreach (session('errors') as $error) : ?>
-              <?= $error ?>
+              <?= esc($error) ?>
               <br>
             <?php endforeach ?>
           <?php else : ?>
-            <?= session('errors') ?>
+            <?= esc(session('errors')) ?>
           <?php endif ?>
         </div>
       <?php endif ?>
 
       <?php if (session('message') !== null) : ?>
-        <div class="alert alert-success" role="alert"><?= session('message') ?></div>
+        <div class="alert alert-success" role="alert"><?= esc(session('message')) ?></div>
       <?php endif ?>
 
       <form action="<?= url_to('login') ?>" method="post">
@@ -66,10 +66,6 @@
         <?php if (setting('Auth.allowMagicLinkLogins')) : ?>
           <p class="text-center"><?= lang('Auth.forgotPassword') ?> <a href="<?= url_to('magic-link') ?>"><?= lang('Auth.useMagicLink') ?></a></p>
         <?php endif ?>
-
-        <!-- <?php if (setting('Auth.allowRegistration')) : ?>
-          <p class="text-center"><?= lang('Auth.needAccount') ?> <a href="<?= url_to('register') ?>"><?= lang('Auth.register') ?></a></p>
-        <?php endif ?> -->
 
       </form>
     </div>

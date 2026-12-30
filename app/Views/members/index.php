@@ -8,7 +8,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -25,7 +25,7 @@
           <div>
             <form action="" method="get">
               <div class="input-group mb-3">
-                <input type="text" class="form-control" name="search" value="<?= $search ?? ''; ?>" placeholder="Cari anggota" aria-label="Cari anggota" aria-describedby="searchButton">
+                <input type="text" class="form-control" name="search" value="<?= esc($search ?? ''); ?>" placeholder="Cari anggota" aria-label="Cari anggota" aria-describedby="searchButton">
                 <button class="btn btn-outline-secondary" type="submit" id="searchButton">Cari</button>
               </div>
             </form>
@@ -64,13 +64,13 @@
               <th scope="row"><?= $i++; ?></th>
               <td>
                 <a href="<?= base_url("admin/members/{$member['uid']}"); ?>" class="text-primary-emphasis text-decoration-underline">
-                  <b><?= $member['first_name'] . ' ' . $member['last_name']; ?></b>
+                  <b><?= esc($member['first_name'] . ' ' . $member['last_name']); ?></b>
                 </a>
               </td>
-              <td><?= $member['email']; ?></td>
-              <td><?= $member['phone']; ?></td>
-              <td><?= $member['address']; ?></td>
-              <td><?= $member['gender']; ?></td>
+              <td><?= esc($member['email']); ?></td>
+              <td><?= esc($member['phone']); ?></td>
+              <td><?= esc($member['address']); ?></td>
+              <td><?= esc($member['gender']); ?></td>
               <td>
                 <div class="d-flex justify-content-center gap-2">
                   <a href="<?= base_url("admin/members/{$member['uid']}/edit"); ?>" class="btn btn-primary mb-2">

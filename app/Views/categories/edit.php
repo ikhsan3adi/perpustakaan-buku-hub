@@ -5,7 +5,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<a href="<?= previous_url() ?>" class="btn btn-outline-primary mb-3">
+<a href="<?= esc(previous_url()) ?>" class="btn btn-outline-primary mb-3">
   <i class="ti ti-arrow-left"></i>
   Kembali
 </a>
@@ -13,7 +13,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -27,9 +27,9 @@
       <input type="hidden" name="_method" value="PUT">
       <div class="my-3">
         <label for="category" class="form-label">Nama kategori</label>
-        <input type="text" class="form-control <?php if ($validation->hasError('category')) : ?>is-invalid<?php endif ?>" id="category" name="category" value="<?= $oldInput['category'] ?? $category['name']; ?>" required>
+        <input type="text" class="form-control <?php if ($validation->hasError('category')) : ?>is-invalid<?php endif ?>" id="category" name="category" value="<?= esc($oldInput['category'] ?? $category['name']); ?>" required>
         <div class="invalid-feedback">
-          <?= $validation->getError('category'); ?>
+          <?= esc($validation->getError('category')); ?>
         </div>
       </div>
       <button type="submit" class="btn btn-primary">Simpan</button>

@@ -11,7 +11,7 @@
 </a>
 <form action="<?= base_url('admin/loans'); ?>" method="post">
   <?= csrf_field(); ?>
-  <input type="hidden" name="member_uid" value="<?= $member['uid']; ?>">
+  <input type="hidden" name="member_uid" value="<?= esc($member['uid']); ?>">
   <!-- Member -->
   <div class="card">
     <div class="card-body">
@@ -19,19 +19,19 @@
       <div class="row">
         <div class="col-12 col-md-6 mb-3">
           <label for="member_name" class="form-label">Nama anggota</label>
-          <input type="text" class="form-control" id="member_name" name="member_name" value="<?= "{$member['first_name']} {$member['last_name']}"; ?>" disabled>
+          <input type="text" class="form-control" id="member_name" name="member_name" value="<?= esc("{$member['first_name']} {$member['last_name']}"); ?>" disabled>
         </div>
         <div class="col-12 col-md-6 mb-3">
           <label for="member_email" class="form-label">Email</label>
-          <input type="text" class="form-control" id="member_email" name="member_email" value="<?= $member['email']; ?>" disabled>
+          <input type="text" class="form-control" id="member_email" name="member_email" value="<?= esc($member['email']); ?>" disabled>
         </div>
         <div class="col-12 col-md-6 mb-3">
           <label for="member_phone" class="form-label">Nomor telepon</label>
-          <input type="text" class="form-control" id="member_phone" name="member_phone" value="<?= $member['phone']; ?>" disabled>
+          <input type="text" class="form-control" id="member_phone" name="member_phone" value="<?= esc($member['phone']); ?>" disabled>
         </div>
         <div class="col-12 col-md-6 mb-3">
           <label for="member_address" class="form-label">Alamat</label>
-          <input type="text" class="form-control" id="member_address" name="member_address" value="<?= $member['address']; ?>" disabled>
+          <input type="text" class="form-control" id="member_address" name="member_address" value="<?= esc($member['address']); ?>" disabled>
         </div>
       </div>
     </div>
@@ -42,7 +42,7 @@
       <h5 class="card-title fw-semibold mb-4">Form Peminjaman Buku</h5>
       <div class="row">
         <?php foreach ($books as $book) : ?>
-          <input type="hidden" name="slugs[]" value="<?= $book['slug']; ?>">
+          <input type="hidden" name="slugs[]" value="<?= esc($book['slug']); ?>">
           <div class="col-12">
             <div class="card border border-2 border-primary overflow-hidden position-relative">
               <div class="card-body">
@@ -52,44 +52,44 @@
                   <div class="col-5">
                     <div class="d-flex align-items-start" style="margin-left: 100px;">
                       <div>
-                        <p style="overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;"><b><?= "{$book['title']} ({$book['year']})"; ?></b></p>
-                        <p>Pengarang: <?= $book['author']; ?></p>
-                        <p>Penerbit: <?= $book['publisher']; ?></p>
+                        <p style="overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;"><b><?= esc("{$book['title']} ({$book['year']})"); ?></b></p>
+                        <p>Pengarang: <?= esc($book['author']); ?></p>
+                        <p>Penerbit: <?= esc($book['publisher']); ?></p>
                       </div>
                     </div>
                   </div>
                   <div class="col-2">
-                    <label for="quantity-<?= $book['slug']; ?>" class="form-label">Jumlah</label>
-                    <input type="number" class="form-control <?php if ($validation->hasError("quantity-{$book['slug']}")) : ?>is-invalid<?php endif ?>" id="quantity-<?= $book['slug']; ?>" name="quantity-<?= $book['slug']; ?>" value="1" placeholder="max=10" max="<?= $book['stock'] < 10 ? $book['stock'] : 10; ?>" min="1" aria-describedby="bookStock" required>
+                    <label for="quantity-<?= esc($book['slug']); ?>" class="form-label">Jumlah</label>
+                    <input type="number" class="form-control <?php if ($validation->hasError("quantity-{$book['slug']}")) : ?>is-invalid<?php endif ?>" id="quantity-<?= esc($book['slug']); ?>" name="quantity-<?= esc($book['slug']); ?>" value="1" placeholder="max=10" max="<?= esc($book['stock'] < 10 ? $book['stock'] : 10); ?>" min="1" aria-describedby="bookStock" required>
                     <div class="invalid-feedback">
-                      <?= $validation->getError("quantity-{$book['slug']}"); ?>
+                      <?= esc($validation->getError("quantity-{$book['slug']}")); ?>
                     </div>
-                    <div id="bookStock" class="form-text">Stok: <?= $book['stock']; ?></div>
+                    <div id="bookStock" class="form-text">Stok: <?= esc($book['stock']); ?></div>
                   </div>
                   <div class="col-5">
                     <label class="form-label">Lama meminjam</label>
                     <div class="my-2 <?php if ($validation->hasError("duration-{$book['slug']}")) : ?>is-invalid<?php endif ?>">
                       <div class="form-check form-check-inline">
-                        <input type="radio" class="form-check-input" id="7days-<?= $book['slug']; ?>" name="duration-<?= $book['slug']; ?>" value="7" <?= ($oldInput['duration-' . $book['slug']] ?? '') == '7' ? 'checked' : ''; ?> required>
-                        <label class="form-check-label" for="7days-<?= $book['slug']; ?>">
+                        <input type="radio" class="form-check-input" id="7days-<?= esc($book['slug']); ?>" name="duration-<?= esc($book['slug']); ?>" value="7" <?= ($oldInput['duration-' . $book['slug']] ?? '') == '7' ? 'checked' : ''; ?> required>
+                        <label class="form-check-label" for="7days-<?= esc($book['slug']); ?>">
                           7 hari
                         </label>
                       </div>
                       <div class="form-check form-check-inline">
-                        <input type="radio" class="form-check-input" id="14days-<?= $book['slug']; ?>" name="duration-<?= $book['slug']; ?>" value="14" <?= ($oldInput['duration-' . $book['slug']] ?? '') == '14' ? 'checked' : ''; ?> required>
-                        <label class="form-check-label" for="14days-<?= $book['slug']; ?>">
+                        <input type="radio" class="form-check-input" id="14days-<?= esc($book['slug']); ?>" name="duration-<?= esc($book['slug']); ?>" value="14" <?= ($oldInput['duration-' . $book['slug']] ?? '') == '14' ? 'checked' : ''; ?> required>
+                        <label class="form-check-label" for="14days-<?= esc($book['slug']); ?>">
                           14 hari
                         </label>
                       </div>
                       <div class="form-check form-check-inline">
-                        <input type="radio" class="form-check-input" id="30days-<?= $book['slug']; ?>" name="duration-<?= $book['slug']; ?>" value="30" <?= ($oldInput['duration-' . $book['slug']] ?? '') == '30' ? 'checked' : ''; ?> required>
-                        <label class="form-check-label" for="30days-<?= $book['slug']; ?>">
+                        <input type="radio" class="form-check-input" id="30days-<?= esc($book['slug']); ?>" name="duration-<?= esc($book['slug']); ?>" value="30" <?= ($oldInput['duration-' . $book['slug']] ?? '') == '30' ? 'checked' : ''; ?> required>
+                        <label class="form-check-label" for="30days-<?= esc($book['slug']); ?>">
                           30 hari
                         </label>
                       </div>
                     </div>
                     <div class="invalid-feedback">
-                      <?= $validation->getError("duration-{$book['slug']}"); ?>
+                      <?= esc($validation->getError("duration-{$book['slug']}")); ?>
                     </div>
                   </div>
                 </div>

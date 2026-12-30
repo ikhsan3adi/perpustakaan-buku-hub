@@ -5,7 +5,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<a href="<?= previous_url() ?>" class="btn btn-outline-primary mb-3">
+<a href="<?= esc(previous_url()) ?>" class="btn btn-outline-primary mb-3">
   <i class="ti ti-arrow-left"></i>
   Kembali
 </a>
@@ -13,7 +13,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -35,18 +35,18 @@ $email = $user->identities[0]->toArray()['secret'];
         <div class="col-12 col-md-6">
           <div class="my-3">
             <label for="username" class="form-label">Username</label>
-            <input type="text" class="form-control <?php if ($validation->hasError('username')) : ?>is-invalid<?php endif ?>" id="username" name="username" value="<?= $oldInput['username'] ?? $username; ?>" placeholder="username" required>
+            <input type="text" class="form-control <?php if ($validation->hasError('username')) : ?>is-invalid<?php endif ?>" id="username" name="username" value="<?= esc($oldInput['username'] ?? $username); ?>" placeholder="username" required>
             <div class="invalid-feedback">
-              <?= $validation->getError('username'); ?>
+              <?= esc($validation->getError('username')); ?>
             </div>
           </div>
         </div>
         <div class="col-12 col-md-6">
           <div class="my-3">
             <label for="email" class="form-label">Email</label>
-            <input type="text" class="form-control <?php if ($validation->hasError('email')) : ?>is-invalid<?php endif ?>" id="email" name="email" value="<?= $oldInput['email'] ?? $email; ?>" placeholder="email" required>
+            <input type="text" class="form-control <?php if ($validation->hasError('email')) : ?>is-invalid<?php endif ?>" id="email" name="email" value="<?= esc($oldInput['email'] ?? $email); ?>" placeholder="email" required>
             <div class="invalid-feedback">
-              <?= $validation->getError('email'); ?>
+              <?= esc($validation->getError('email')); ?>
             </div>
           </div>
         </div>
@@ -55,18 +55,18 @@ $email = $user->identities[0]->toArray()['secret'];
         <div class="col-12 col-md-6">
           <div class="my-3">
             <label for="password" class="form-label">Password baru</label>
-            <input type="password" class="form-control <?php if ($validation->hasError('password')) : ?>is-invalid<?php endif ?>" id="password" name="password" value="<?= $oldInput['password'] ?? ''; ?>" placeholder="password">
+            <input type="password" class="form-control <?php if ($validation->hasError('password')) : ?>is-invalid<?php endif ?>" id="password" name="password" placeholder="password">
             <div class="invalid-feedback">
-              <?= $validation->getError('password'); ?>
+              <?= esc($validation->getError('password')); ?>
             </div>
           </div>
         </div>
         <div class="col-12 col-md-6">
           <div class="my-3">
             <label for="password_confirm" class="form-label">Konfirmasi password</label>
-            <input type="password" class="form-control <?php if ($validation->hasError('password_confirm')) : ?>is-invalid<?php endif ?>" id="password_confirm" name="password_confirm" value="<?= $oldInput['password_confirm'] ?? ''; ?>" placeholder="confirm password">
+            <input type="password" class="form-control <?php if ($validation->hasError('password_confirm')) : ?>is-invalid<?php endif ?>" id="password_confirm" name="password_confirm" placeholder="confirm password">
             <div class="invalid-feedback">
-              <?= $validation->getError('password_confirm'); ?>
+              <?= esc($validation->getError('password_confirm')); ?>
             </div>
           </div>
         </div>

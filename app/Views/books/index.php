@@ -8,7 +8,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -20,9 +20,9 @@
       <div class="col-12 col-lg-5">
         <h5 class="card-title fw-semibold mb-4">
           <?php if (isset($category)) : ?>
-            <?= 'Data Buku Kategori ' . $category; ?>
+            <?= esc('Data Buku Kategori ' . $category); ?>
           <?php elseif (isset($rack)) : ?>
-            <?= 'Data Buku Rak ' . $rack; ?>
+            <?= esc('Data Buku Rak ' . $rack); ?>
           <?php else : ?>
             Data Buku
           <?php endif; ?>
@@ -33,7 +33,7 @@
           <div>
             <form action="" method="get">
               <div class="input-group mb-3">
-                <input type="text" class="form-control" name="search" value="<?= $search ?? ''; ?>" placeholder="Cari buku" aria-label="Cari buku" aria-describedby="searchButton">
+                <input type="text" class="form-control" name="search" value="<?= esc($search ?? ''); ?>" placeholder="Cari buku" aria-label="Cari buku" aria-describedby="searchButton">
                 <button class="btn btn-outline-secondary" type="submit" id="searchButton">Cari</button>
               </div>
             </form>
@@ -76,19 +76,19 @@
                     <?php
                     $coverImageFilePath = BOOK_COVER_URI . $book['book_cover'];
                     ?>
-                    <img class="mx-auto mh-100" src="<?= base_url((!empty($book['book_cover']) && file_exists($coverImageFilePath)) ? $coverImageFilePath : BOOK_COVER_URI . DEFAULT_BOOK_COVER); ?>" alt="<?= $book['title']; ?>">
+                    <img class="mx-auto mh-100" src="<?= base_url((!empty($book['book_cover']) && file_exists($coverImageFilePath)) ? $coverImageFilePath : BOOK_COVER_URI . DEFAULT_BOOK_COVER); ?>" alt="<?= esc($book['title']); ?>">
                   </div>
                 </a>
               </td>
               <td>
                 <a href="<?= base_url("admin/books/{$book['slug']}"); ?>">
-                  <p class="text-primary-emphasis text-decoration-underline"><b><?= "{$book['title']} ({$book['year']})"; ?></b></p>
-                  <p class="text-body"><?= "Author: {$book['author']}"; ?></p>
+                  <p class="text-primary-emphasis text-decoration-underline"><b><?= esc("{$book['title']} ({$book['year']})"); ?></b></p>
+                  <p class="text-body"><?= esc("Author: {$book['author']}"); ?></p>
                 </a>
               </td>
-              <td><?= $book['category']; ?></td>
-              <td><?= $book['rack']; ?></td>
-              <td><?= $book['quantity']; ?></td>
+              <td><?= esc($book['category']); ?></td>
+              <td><?= esc($book['rack']); ?></td>
+              <td><?= esc($book['quantity']); ?></td>
               <td>
                 <a href="<?= base_url("admin/books/{$book['slug']}/edit"); ?>" class="d-block btn btn-primary w-100 mb-2">
                   <i class="ti ti-edit"></i>
