@@ -5,7 +5,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('content') ?>
-<a href="<?= previous_url(); ?>" class="btn btn-outline-primary mb-3">
+<a href="<?= esc(previous_url()); ?>" class="btn btn-outline-primary mb-3">
   <i class="ti ti-arrow-left"></i>
   Kembali
 </a>
@@ -13,7 +13,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -42,25 +42,25 @@
               <?php if (is_array($value)) : ?>
                 <tr>
                   <td>
-                    <h5><b><?= $key; ?></b></h5>
+                    <h5><b><?= esc($key); ?></b></h5>
                   </td>
                   <td style="width:15px" class="text-center">
                     <h5><b>:</b></h5>
                   </td>
                   <td>
-                    <h5><b><?= $value[0]; ?></b></h5>
+                    <h5><b><?= esc($value[0]); ?></b></h5>
                   </td>
                 </tr>
               <?php else : ?>
                 <tr>
                   <td>
-                    <h5><?= $key; ?></h5>
+                    <h5><?= esc($key); ?></h5>
                   </td>
                   <td class="text-center">
                     <h5>:</h5>
                   </td>
                   <td>
-                    <h5><?= $value; ?></h5>
+                    <h5><?= esc($value); ?></h5>
                   </td>
                 </tr>
               <?php endif; ?>
@@ -74,18 +74,18 @@
           <?= csrf_field(); ?>
           <input type="hidden" name="_method" value="PUT">
           <div class="mb-3">
-            <h5>Total denda : Rp<?= $return['fine_amount'] ?? 0; ?></h5>
-            <h5>Dibayar : Rp<?= $return['amount_paid'] ?? 0; ?></h5>
-            <h5>Sisa denda : Rp<?= ($return['fine_amount'] ?? 0) - ($return['amount_paid'] ?? 0); ?></h5>
+            <h5>Total denda : Rp<?= esc($return['fine_amount'] ?? 0); ?></h5>
+            <h5>Dibayar : Rp<?= esc($return['amount_paid'] ?? 0); ?></h5>
+            <h5>Sisa denda : Rp<?= esc(($return['fine_amount'] ?? 0) - ($return['amount_paid'] ?? 0)); ?></h5>
           </div>
           <div class="mb-3">
             <label for="nominal" class="form-label">Nominal bayar</label>
-            <input type="number" class="form-control <?php if ($validation->hasError('nominal')) : ?>is-invalid<?php endif ?>" id="nominal" name="nominal" value="<?= $oldInput['nominal'] ?? ''; ?>" placeholder="sisa: <?= ($return['fine_amount'] ?? 0) - ($return['amount_paid'] ?? 0); ?>" min="1000" max="<?= ($return['fine_amount'] ?? 0) - ($return['amount_paid'] ?? 0); ?>" aria-describedby="nominalHelp" required>
+            <input type="number" class="form-control <?php if ($validation->hasError('nominal')) : ?>is-invalid<?php endif ?>" id="nominal" name="nominal" value="<?= esc($oldInput['nominal'] ?? ''); ?>" placeholder="sisa: <?= esc(($return['fine_amount'] ?? 0) - ($return['amount_paid'] ?? 0)); ?>" min="1000" max="<?= esc(($return['fine_amount'] ?? 0) - ($return['amount_paid'] ?? 0)); ?>" aria-describedby="nominalHelp" required>
             <div id="nominalHelp" class="form-text">
               Minimal Rp1000.
             </div>
             <div class="invalid-feedback">
-              <?= $validation->getError('nominal'); ?>
+              <?= esc($validation->getError('nominal')); ?>
             </div>
           </div>
           <button type="submit" class="btn btn-primary" onclick="return confirm('Konfirmasi');">Simpan</button>

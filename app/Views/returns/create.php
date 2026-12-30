@@ -28,7 +28,7 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -36,7 +36,7 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
 
 <form action="<?= base_url('admin/returns'); ?>" method="post">
   <?= csrf_field(); ?>
-  <input type="hidden" name="loan_uid" value="<?= $loan['uid']; ?>">
+  <input type="hidden" name="loan_uid" value="<?= esc($loan['uid']); ?>">
   <input type="hidden" name="date" value="<?= Time::now(locale: 'id'); ?>">
   <!-- Loan -->
   <div class="card">
@@ -47,19 +47,19 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
           <div class="row">
             <div class="col-12 mb-3">
               <label for="member_name" class="form-label">Nama peminjam</label>
-              <input type="text" class="form-control" id="member_name" name="member_name" value="<?= "{$loan['first_name']} {$loan['last_name']}"; ?>" disabled>
+              <input type="text" class="form-control" id="member_name" name="member_name" value="<?= esc("{$loan['first_name']} {$loan['last_name']}"); ?>" disabled>
             </div>
             <div class="col-12 mb-3">
               <label for="member_email" class="form-label">Email</label>
-              <input type="text" class="form-control" id="member_email" name="member_email" value="<?= $loan['email']; ?>" disabled>
+              <input type="text" class="form-control" id="member_email" name="member_email" value="<?= esc($loan['email']); ?>" disabled>
             </div>
             <div class="col-12 mb-3">
               <label for="member_phone" class="form-label">Nomor telepon</label>
-              <input type="text" class="form-control" id="member_phone" name="member_phone" value="<?= $loan['phone']; ?>" disabled>
+              <input type="text" class="form-control" id="member_phone" name="member_phone" value="<?= esc($loan['phone']); ?>" disabled>
             </div>
             <div class="col-12 mb-3">
               <label for="member_address" class="form-label">Alamat</label>
-              <input type="text" class="form-control" id="member_address" name="member_address" value="<?= $loan['address']; ?>" disabled>
+              <input type="text" class="form-control" id="member_address" name="member_address" value="<?= esc($loan['address']); ?>" disabled>
             </div>
           </div>
         </div>
@@ -67,19 +67,19 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
           <div class="row">
             <div class="col-12 mb-3">
               <label for="book_title" class="form-label">Judul buku</label>
-              <input type="text" class="form-control" id="book_title" name="book_title" value="<?= "{$loan['title']} ({$loan['year']})"; ?>" disabled>
+              <input type="text" class="form-control" id="book_title" name="book_title" value="<?= esc("{$loan['title']} ({$loan['year']})"); ?>" disabled>
             </div>
             <div class="col-12 mb-3">
               <label for="book_author" class="form-label">Pengarang & Penerbit</label>
-              <input type="text" class="form-control" id="book_author" name="book_author" value="<?= "{$loan['author']}; {$loan['publisher']}"; ?>" disabled>
+              <input type="text" class="form-control" id="book_author" name="book_author" value="<?= esc("{$loan['author']}; {$loan['publisher']}"); ?>" disabled>
             </div>
             <div class="col-12 mb-3">
               <label for="book_category" class="form-label">Kategori</label>
-              <input type="text" class="form-control" id="book_category" name="book_category" value="<?= $loan['category']; ?>" disabled>
+              <input type="text" class="form-control" id="book_category" name="book_category" value="<?= esc($loan['category']); ?>" disabled>
             </div>
             <div class="col-12 mb-3">
               <label for="quantity" class="form-label">Jumlah</label>
-              <input type="text" class="form-control" id="quantity" name="quantity" value="<?= $loan['quantity']; ?>" disabled>
+              <input type="text" class="form-control" id="quantity" name="quantity" value="<?= esc($loan['quantity']); ?>" disabled>
             </div>
           </div>
         </div>
@@ -88,15 +88,15 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
           <div class="row">
             <div class="col-6 col-md-4 mb-3">
               <label for="loan_date" class="form-label">Tanggal pinjam</label>
-              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= $loan['loan_date']; ?>" disabled>
+              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= esc($loan['loan_date']); ?>" disabled>
             </div>
             <div class="col-6 col-md-4 mb-3">
               <label for="loan_date" class="form-label">Tenggat pengembalian</label>
-              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= $loan['due_date']; ?>" disabled>
+              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= esc($loan['due_date']); ?>" disabled>
             </div>
             <div class="col-6 col-md-4 mb-3">
               <label for="loan_date" class="form-label">Terlambat</label>
-              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= $isLate ? abs($daysLate) . ' Hari' : '-'; ?>" disabled>
+              <input type="datetime" class="form-control" id="loan_date" name="loan_date" value="<?= esc($isLate ? abs($daysLate) . ' Hari' : '-'); ?>" disabled>
             </div>
           </div>
         </div>
@@ -120,7 +120,7 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
                 </div>
                 <div class="col-4 d-flex">
                   <div>
-                    <input type="number" class="form-control" value="<?= $loan['quantity']; ?>" aria-describedby="bookQuantity" disabled>
+                    <input type="number" class="form-control" value="<?= esc($loan['quantity']); ?>" aria-describedby="bookQuantity" disabled>
                     <div id="bookQuantity" class="form-text">
                       Jumlah buku
                     </div>
@@ -128,7 +128,7 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
                   <h3 class="ps-4">*</h3>
                 </div>
                 <div class="col-4">
-                  <input type="number" class="form-control" value="<?= $finePerDay; ?>" aria-describedby="finePerDay" disabled>
+                  <input type="number" class="form-control" value="<?= esc($finePerDay); ?>" aria-describedby="finePerDay" disabled>
                   <div id="finePerDay" class="form-text">
                     Denda per hari
                   </div>
@@ -138,7 +138,7 @@ $daysLate = $now->today()->difference($loanDueDate)->getDays();
             <div class="col-12 col-md-4 px-md-5 d-flex">
               <div class="mx-md-auto">
                 <h5>Total denda:</h5>
-                <h2 class="text-danger">Rp<?= $totalFine; ?></h2>
+                <h2 class="text-danger">Rp<?= esc($totalFine); ?></h2>
               </div>
             </div>
           </div>

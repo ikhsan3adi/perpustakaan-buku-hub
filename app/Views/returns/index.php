@@ -12,7 +12,7 @@ use CodeIgniter\I18n\Time;
 if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -29,7 +29,7 @@ if (session()->getFlashdata('msg')) : ?>
           <div>
             <form action="" method="get">
               <div class="input-group mb-3">
-                <input type="text" class="form-control" name="search" value="<?= $search ?? ''; ?>" placeholder="Cari data pengembalian" aria-label="Cari data pengembalian" aria-describedby="searchButton">
+                <input type="text" class="form-control" name="search" value="<?= esc($search ?? ''); ?>" placeholder="Cari data pengembalian" aria-label="Cari data pengembalian" aria-describedby="searchButton">
                 <button class="btn btn-outline-secondary" type="submit" id="searchButton">Cari</button>
               </div>
             </form>
@@ -85,17 +85,17 @@ if (session()->getFlashdata('msg')) : ?>
               <td>
                 <a href="<?= base_url("admin/members/{$loan['member_uid']}"); ?>" class="text-primary-emphasis text-decoration-underline">
                   <p>
-                    <b><?= "{$loan['first_name']} {$loan['last_name']}"; ?></b>
+                    <b><?= esc("{$loan['first_name']} {$loan['last_name']}"); ?></b>
                   </p>
                 </a>
               </td>
               <td>
                 <a href="<?= base_url("admin/books/{$loan['slug']}"); ?>">
-                  <p class="text-primary-emphasis text-decoration-underline"><b><?= "{$loan['title']} ({$loan['year']})"; ?></b></p>
-                  <p class="text-body"><?= "Author: {$loan['author']}"; ?></p>
+                  <p class="text-primary-emphasis text-decoration-underline"><b><?= esc("{$loan['title']} ({$loan['year']})"); ?></b></p>
+                  <p class="text-body"><?= esc("Author: {$loan['author']}"); ?></p>
                 </a>
               </td>
-              <td class="text-center"><?= $loan['quantity']; ?></td>
+              <td class="text-center"><?= esc($loan['quantity']); ?></td>
               <td>
                 <b><?= $loanCreateDate->toLocalizedString('dd/MM/y'); ?></b><br>
                 <b><?= $loanCreateDate->toLocalizedString('HH:mm:ss'); ?></b>

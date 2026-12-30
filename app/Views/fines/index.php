@@ -12,7 +12,7 @@ use CodeIgniter\I18n\Time;
 if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -37,7 +37,7 @@ if (session()->getFlashdata('msg')) : ?>
             <form action="" method="get">
               <input type="hidden" name="paid-off" value="<?= $paidOffFilter ? 'true' : 'false'; ?>">
               <div class="input-group mb-3">
-                <input type="text" class="form-control" name="search" value="<?= $search ?? ''; ?>" placeholder="Cari denda" aria-label="Cari denda" aria-describedby="searchButton">
+                <input type="text" class="form-control" name="search" value="<?= esc($search ?? ''); ?>" placeholder="Cari denda" aria-label="Cari denda" aria-describedby="searchButton">
                 <button class="btn btn-outline-secondary" type="submit" id="searchButton">Cari</button>
               </div>
             </form>
@@ -100,26 +100,26 @@ if (session()->getFlashdata('msg')) : ?>
               <td>
                 <a href="<?= base_url("admin/members/{$fine['member_uid']}"); ?>" class="text-decoration-underline">
                   <p>
-                    <b><?= "{$fine['first_name']} {$fine['last_name']}"; ?></b>
+                    <b><?= esc("{$fine['first_name']} {$fine['last_name']}"); ?></b>
                   </p>
                 </a>
               </td>
               <td>
-                <p><b><?= "{$fine['title']} ({$fine['year']})"; ?></b></p>
-                <p class="text-body"><?= "Jumlah: {$fine['quantity']}"; ?></p>
+                <p><b><?= esc("{$fine['title']} ({$fine['year']})"); ?></b></p>
+                <p class="text-body"><?= esc("Jumlah: {$fine['quantity']}"); ?></p>
               </td>
               <td class="text-danger-emphasis">
                 <p><b><?= $loanReturnDate->toLocalizedString('dd/MM/y'); ?></b></p>
-                <p class="text-body"><?= "Terlambat: " . abs($loanReturnDate->difference($loanDueDate)->getDays()) . " Hari"; ?></p>
+                <p class="text-body"><?= esc("Terlambat: " . abs($loanReturnDate->difference($loanDueDate)->getDays()) . " Hari"); ?></p>
               </td>
               <td>
-                <h5>Rp<?= $fine['amount_paid'] ?? 0; ?></h5>
+                <h5>Rp<?= esc($fine['amount_paid'] ?? 0); ?></h5>
                 <?php if ($paidOffFilter || $fine['amount_paid'] >= $fine['fine_amount']) : ?>
                   <span class="badge bg-success rounded-3 fw-semibold">Lunas</span>
                 <?php endif; ?>
               </td>
               <td>
-                <h5>Rp<?= $fine['fine_amount']; ?></h5>
+                <h5>Rp<?= esc($fine['fine_amount']); ?></h5>
               </td>
               <td>
                 <?php if (!$paidOffFilter && $fine['amount_paid'] < $fine['fine_amount']) : ?>

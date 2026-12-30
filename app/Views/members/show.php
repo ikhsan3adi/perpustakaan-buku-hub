@@ -22,7 +22,7 @@ use CodeIgniter\I18n\Time;
 if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -77,25 +77,25 @@ if (session()->getFlashdata('msg')) : ?>
                         <?php if (is_array($value)) : ?>
                           <tr>
                             <td>
-                              <h5><b><?= $key; ?></b></h5>
+                              <h5><b><?= esc($key); ?></b></h5>
                             </td>
                             <td style="width:15px" class="text-center">
                               <h5><b>:</b></h5>
                             </td>
                             <td>
-                              <h5><b><?= $value[0]; ?></b></h5>
+                              <h5><b><?= esc($value[0]); ?></b></h5>
                             </td>
                           </tr>
                         <?php else : ?>
                           <tr>
                             <td>
-                              <h5><?= $key; ?></h5>
+                              <h5><?= esc($key); ?></h5>
                             </td>
                             <td class="text-center">
                               <h5>:</h5>
                             </td>
                             <td>
-                              <h5><?= $value; ?></h5>
+                              <h5><?= esc($value); ?></h5>
                             </td>
                           </tr>
                         <?php endif; ?>
@@ -118,7 +118,7 @@ if (session()->getFlashdata('msg')) : ?>
                 </h2>
                 <h5>Buku dipinjam: </h5>
                 <h4>
-                  <?= $totalBooksLent; ?>
+                  <?= esc($totalBooksLent); ?>
                 </h4>
               </div>
             </div>
@@ -131,7 +131,7 @@ if (session()->getFlashdata('msg')) : ?>
                 </h2>
                 <h5>Transaksi peminjaman: </h5>
                 <h4>
-                  <?= $loanCount; ?>
+                  <?= esc($loanCount); ?>
                 </h4>
               </div>
             </div>
@@ -144,7 +144,7 @@ if (session()->getFlashdata('msg')) : ?>
                 </h2>
                 <h5>Transaksi pengembalian: </h5>
                 <h4>
-                  <?= $returnCount; ?>
+                  <?= esc($returnCount); ?>
                 </h4>
               </div>
             </div>
@@ -157,7 +157,7 @@ if (session()->getFlashdata('msg')) : ?>
                 </h2>
                 <h5>Jumlah terlambat: </h5>
                 <h4>
-                  <?= $lateCount; ?>
+                  <?= esc($lateCount); ?>
                 </h4>
               </div>
             </div>
@@ -170,7 +170,7 @@ if (session()->getFlashdata('msg')) : ?>
                 </h2>
                 <h5>Denda belum dibayar: </h5>
                 <h4>
-                  Rp<?= $unpaidFines; ?>
+                  Rp<?= esc($unpaidFines); ?>
                 </h4>
               </div>
             </div>
@@ -183,7 +183,7 @@ if (session()->getFlashdata('msg')) : ?>
                 </h2>
                 <h5>Denda dibayar: </h5>
                 <h4>
-                  Rp<?= $paidFines; ?>
+                  Rp<?= esc($paidFines); ?>
                 </h4>
               </div>
             </div>
@@ -195,7 +195,7 @@ if (session()->getFlashdata('msg')) : ?>
   <div class="col-12 col-lg-5">
     <div class="card">
       <div class="card-body">
-        <p class="text-center mb-4" style="line-break: anywhere;">UID : <?= $member['uid']; ?></p>
+        <p class="text-center mb-4" style="line-break: anywhere;">UID : <?= esc($member['uid']); ?></p>
         <div id="qr-code" class="m-auto"></div>
       </div>
     </div>

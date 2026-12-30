@@ -13,6 +13,8 @@ services:
       DB_NAME: db_book_library
       DB_USER: bookhub
       DB_PASSWORD: bookhub_secret
+      # Kosong = password acak, ditampilkan sekali di log container app
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
     volumes:
       - writable_data:/var/www/html/writable
       - upload_data:/var/www/html/public/uploads

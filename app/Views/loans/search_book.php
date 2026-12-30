@@ -44,25 +44,25 @@
               <?php if (is_array($value)) : ?>
                 <tr>
                   <td>
-                    <h6 class="text-black-50"><b><?= $key; ?></b></h6>
+                    <h6 class="text-black-50"><b><?= esc($key); ?></b></h6>
                   </td>
                   <td style="width:15px" class="text-center">
                     <h6 class="text-black-50"><b>:</b></h6>
                   </td>
                   <td>
-                    <h6 class="text-black-50"><b><?= $value[0]; ?></b></h6>
+                    <h6 class="text-black-50"><b><?= esc($value[0]); ?></b></h6>
                   </td>
                 </tr>
               <?php else : ?>
                 <tr>
                   <td>
-                    <h6 class="text-black-50"><?= $key; ?></h6>
+                    <h6 class="text-black-50"><?= esc($key); ?></h6>
                   </td>
                   <td class="text-center">
                     <h6 class="text-black-50">:</h6>
                   </td>
                   <td>
-                    <h6 class="text-black-50"><?= $value; ?></h6>
+                    <h6 class="text-black-50"><?= esc($value); ?></h6>
                   </td>
                 </tr>
               <?php endif; ?>
@@ -78,7 +78,7 @@
       </ul>
       <form id="bookForm" action="<?= base_url('admin/loans/new'); ?>" method="post">
         <?= csrf_field(); ?>
-        <input type="hidden" name="member_uid" value="<?= $member['uid']; ?>">
+        <input type="hidden" name="member_uid" value="<?= esc($member['uid']); ?>">
       </form>
     </div>
     <div class="row">
@@ -100,7 +100,7 @@
       type: 'get',
       data: {
         'param': param,
-        'memberUid': '<?= $member['uid']; ?>'
+        'memberUid': <?= json_encode($member['uid'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>
       },
       success: function(response, status, xhr) {
         $('#bookResult').html(response);
@@ -146,16 +146,22 @@
     document.getElementById(`book${slug}`).checked = false;
   }
 
+  function escapeHtml(value) {
+    const element = document.createElement('div');
+    element.textContent = value;
+    return element.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
   function addBook(book) {
     const bookCard = `<li id="${book.slug}">
           <div class="card border border-2 border-primary overflow-hidden position-relative" style="height: 160px; max-width: 355px;">
             <div class="card-body">
-              <div class="position-absolute top-50 start-0 translate-middle-y border border-black me-4"  style="background-image: url(<?= base_url(BOOK_COVER_URI); ?>${book.cover}); height: 160px; width: 120px; background-position: center; background-size: cover;">
+              <div class="position-absolute top-50 start-0 translate-middle-y border border-black me-4"  style="background-image: url(<?= base_url(BOOK_COVER_URI); ?>${encodeURIComponent(book.cover)}); height: 160px; width: 120px; background-position: center; background-size: cover;">
               </div>
               <div class="d-flex align-items-start" style="margin-left: 100px;">
                 <div>
-                  <p style="overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; width: 150px;"><b>${book.title}</b></p>
-                  <b>Sisa stock: ${book.stock}</b>
+                  <p style="overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; width: 150px;"><b>${escapeHtml(book.title)}</b></p>
+                  <b>Sisa stock: ${escapeHtml(book.stock)}</b>
                 </div>
                 <div class="ps-2">
                   <button type="button" onclick="unselectBook('${book.slug}')" class="btn">

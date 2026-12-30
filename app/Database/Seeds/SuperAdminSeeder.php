@@ -2,6 +2,7 @@
 
 namespace App\Database\Seeds;
 
+use CodeIgniter\CLI\CLI;
 use CodeIgniter\Database\Seeder;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\UserModel;
@@ -23,10 +24,17 @@ class SuperAdminSeeder extends Seeder
             return;
         }
 
+        $password  = (string) env('SUPERADMIN_PASSWORD', '');
+        $generated = $password === '';
+
+        if ($generated) {
+            $password = bin2hex(random_bytes(12));
+        }
+
         $superAdminUser = new User([
             'username' => 'superadmin',
             'email'    => 'superadmin@admin.com',
-            'password' => 'superadmin',
+            'password' => $password,
         ]);
 
         $this->userModel->save($superAdminUser);
@@ -39,5 +47,9 @@ class SuperAdminSeeder extends Seeder
 
         // Activate user
         $user->activate();
+
+        if ($generated && is_cli() && ENVIRONMENT !== 'testing') {
+            CLI::write("Password superadmin (hanya ditampilkan sekali): {$password}", 'yellow');
+        }
     }
 }

@@ -35,7 +35,7 @@ class Filters extends \CodeIgniter\Config\Filters
     public array $globals = [
         'before' => [
             // 'honeypot',
-            // 'csrf',
+            'csrf',
             // 'invalidchars',
             'forcehttps', // Force Global Secure Requests
             'pagecache',  // Web Page Caching

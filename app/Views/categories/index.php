@@ -8,7 +8,7 @@
 <?php if (session()->getFlashdata('msg')) : ?>
   <div class="pb-2">
     <div class="alert <?= (session()->getFlashdata('error') ?? false) ? 'alert-danger' : 'alert-success'; ?> alert-dismissible fade show" role="alert">
-      <?= session()->getFlashdata('msg') ?>
+      <?= esc(session()->getFlashdata('msg')) ?>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
   </div>
@@ -42,10 +42,10 @@
               <th scope="row"><?= $i++; ?></th>
               <td>
                 <a href="<?= base_url("admin/categories/{$category['id']}"); ?>" class="text-primary-emphasis text-decoration-underline">
-                  <b><?= $category['name']; ?></b>
+                  <b><?= esc($category['name']); ?></b>
                 </a>
               </td>
-              <td class="text-center"><?= $bookCountInCategories[$key]; ?></td>
+              <td class="text-center"><?= esc($bookCountInCategories[$key]); ?></td>
               <td>
                 <div class="d-flex justify-content-center gap-2">
                   <a href="<?= base_url("admin/categories/{$category['id']}/edit"); ?>" class="btn btn-primary mb-2">

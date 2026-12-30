@@ -6,7 +6,7 @@ $now = Time::now(locale: 'id');
 
 if (empty($loans)) : ?>
   <h5 class="card-title fw-semibold my-4 text-danger">Peminjaman tidak ditemukan</h5>
-  <p class="text-danger"><?= $msg ?? ''; ?></p>
+  <p class="text-danger"><?= esc($msg ?? ''); ?></p>
 <?php else : ?>
   <h5 class="card-title fw-semibold my-4">Hasil pencarian data peminjaman</h5>
   <div class="overflow-x-scroll">
@@ -44,13 +44,13 @@ if (empty($loans)) : ?>
             <tr>
               <th scope="row"><?= $i++; ?></th>
               <td>
-                <b><?= $loan['first_name'] . ' ' . $loan['last_name']; ?></b>
+                <b><?= esc($loan['first_name'] . ' ' . $loan['last_name']); ?></b>
               </td>
               <td>
-                <p><b><?= "{$loan['title']} ({$loan['year']})"; ?></b></p>
-                <p class="text-body"><?= "Author: {$loan['author']}"; ?></p>
+                <p><b><?= esc("{$loan['title']} ({$loan['year']})"); ?></b></p>
+                <p class="text-body"><?= esc("Author: {$loan['author']}"); ?></p>
               </td>
-              <td class="text-center"><?= $loan['quantity']; ?></td>
+              <td class="text-center"><?= esc($loan['quantity']); ?></td>
               <td>
                 <b><?= $loanCreateDate->toLocalizedString('dd/MM/y'); ?></b><br>
                 <b><?= $loanCreateDate->toLocalizedString('HH:mm:ss'); ?></b>

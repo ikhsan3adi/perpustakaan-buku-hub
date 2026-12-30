@@ -23,7 +23,7 @@
           <div>
             <form action="" method="get">
               <div class="input-group mb-3">
-                <input type="text" class="form-control" name="search" value="<?= $search ?? ''; ?>" placeholder="Cari buku" aria-label="Cari buku" aria-describedby="searchButton">
+                <input type="text" class="form-control" name="search" value="<?= esc($search ?? ''); ?>" placeholder="Cari buku" aria-label="Cari buku" aria-describedby="searchButton">
                 <button class="btn btn-outline-secondary" type="submit" id="searchButton">Cari</button>
               </div>
             </form>
@@ -40,7 +40,7 @@
         $coverImageFilePath = BOOK_COVER_URI . $book['book_cover'];
         ?>
         <style>
-          #coverBook<?= $book['id']; ?> {
+          #coverBook<?= esc($book['id']); ?> {
             background-image: url('<?= base_url((!empty($book['book_cover']) && file_exists($coverImageFilePath)) ? $coverImageFilePath : BOOK_COVER_URI . DEFAULT_BOOK_COVER); ?>');
             background-size: cover;
             background-repeat: no-repeat;
@@ -52,13 +52,13 @@
           <div class="card overflow-hidden rounded-2" style="height: 375px;">
             <div class="position-relative">
               <a href="<?= base_url("admin/books/{$book['slug']}"); ?>">
-                <div class="card-img-top rounded-0" id="coverBook<?= $book['id']; ?>">
+                <div class="card-img-top rounded-0" id="coverBook<?= esc($book['id']); ?>">
                 </div>
               </a>
             </div>
             <div class="card-body pt-3 p-4">
               <h6 class="fw-semibold fs-4">
-                <?= substr($book['title'], 0, 64) . ((strlen($book['title']) > 64) ? '...'  : '') . " ({$book['year']})"; ?>
+                <?= esc(mb_substr($book['title'], 0, 64) . ((mb_strlen($book['title']) > 64) ? '...'  : '') . " ({$book['year']})"); ?>
               </h6>
             </div>
           </div>
